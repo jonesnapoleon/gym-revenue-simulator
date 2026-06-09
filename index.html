@@ -951,7 +951,8 @@
       /* ---------- assumptions ---------- */
       const DEFAULTS = {
         totalCapital: 1.2e9,
-        mySharePct: 33.3, // persen kepemilikan Anda (myCapital = totalCapital × mySharePct/100)
+        mySharePct: 30, // persen kepemilikan / saham (independen dari modal setor)
+        myCapital: 4e8, // modal yang Anda setor sendiri (rupiah)
         capex: 7e8,
         capacity: 250,
         startMembers: 30,
@@ -1004,8 +1005,15 @@
       const GROUPS = [
         {
           title: "Modal & persiapan",
-          derived: () =>
-            `modal Anda ≈ ${rp((S.totalCapital * S.mySharePct) / 100)}`,
+          // derived: show ownership % vs cash-contribution %. If they differ, the
+          // founder is over- or under-rewarded relative to their cash input
+          // (sweat equity, founder bonus, dilution, etc.)
+          derived: () => {
+            const setor = (S.myCapital / S.totalCapital) * 100;
+            return Math.abs(S.mySharePct - setor) < 0.5
+              ? `kepemilikan ${pct(S.mySharePct)} ≈ setor ${pct(setor)}`
+              : `kepemilikan ${pct(S.mySharePct)} vs setor ${pct(setor)}`;
+          },
           ctrls: [
             {
               k: "totalCapital",
@@ -1018,11 +1026,20 @@
             {
               k: "mySharePct",
               l: "Persen kepemilikan Anda",
-              hint: "porsi saham Anda atas total modal yang terkumpul",
+              hint: "porsi saham / suara, independen dari berapa rupiah yang Anda setor",
               fmt: "pct",
               min: 0,
               max: 100,
               step: 0.5,
+            },
+            {
+              k: "myCapital",
+              l: "Modal Anda (rupiah)",
+              hint: "uang yang Anda setor sendiri — dipakai utk hitung balik modal",
+              fmt: "rp",
+              min: 0,
+              max: 1.5e9,
+              step: 1e7,
             },
             {
               k: "capex",
@@ -1253,8 +1270,9 @@
           cInf = s.costInfPct / 100;
         const attach = s.ptAttachPct / 100;
         const pbjt = s.pbjtPct / 100;
-        // derived: capital you personally put in = total capital × your ownership %
-        const myCapital = (s.totalCapital * s.mySharePct) / 100;
+        // myCapital (rupiah you setor) and myShare (your equity %) are independent inputs.
+        // myCapital drives payback math; myShare drives exit equity value.
+        const myCapital = s.myCapital;
         const myShare = s.mySharePct / 100;
         let cash = s.totalCapital - s.capex; // working capital at t0
         let members = s.startMembers;
