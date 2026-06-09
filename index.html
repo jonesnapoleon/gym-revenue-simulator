@@ -1,519 +1,2070 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gym Deal Simulator — Komplek Graha, Medan</title>
-<style>
-  :root{
-    --bg:#0a0d12; --panel:#11151c; --panel2:#0d1117; --line:#1f2630;
-    --line2:#2a323d; --ink:#d6dde6; --dim:#71808f; --dimmer:#4b5563;
-    --cyan:#34c5d4; --cyan-dim:#1d6b75; --green:#3fb950; --red:#f85149;
-    --amber:#d6a229; --violet:#9d83d6;
-    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
-    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html{-webkit-text-size-adjust:100%}
-  body{
-    background:var(--bg);color:var(--ink);font-family:var(--sans);
-    font-size:14px;line-height:1.45;
-    background-image:radial-gradient(circle at 18% -10%,#10202410 0,transparent 55%),
-                     radial-gradient(circle at 95% 0%,#1a141f10 0,transparent 50%);
-  }
-  .wrap{max-width:1360px;margin:0 auto;padding:22px 20px 80px}
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simulator Bisnis Gym: Komplek Graha, Medan</title>
+    <!-- preconnect speeds up the first-paint font request by ~80–120ms on cold loads -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* === palette (kept names, semantic role added in comments) === */
+        --bg: #0a0d12; /* background */
+        --panel: #11151c; /* card / elevated surface */
+        --panel2: #0d1117; /* muted / recessed input */
+        --panel-hl: #0e141b; /* highlighted table row tint */
+        --line: #1f2630; /* container borders + dividers */
+        --line2: #2a323d; /* interactive element borders (buttons, inputs at rest) */
+        --ink: #d6dde6; /* foreground */
+        --dim: #71808f; /* muted-foreground */
+        --dimmer: #4b5563; /* subtle-foreground */
+        --cyan: #34c5d4; /* primary accent */
+        --cyan-dim: #1d6b75; /* primary hover/border */
+        --green: #3fb950; /* success */
+        --red: #f85149; /* destructive */
+        --amber: #d6a229; /* warning */
+        --violet: #9d83d6; /* info */
 
-  /* header */
-  header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;
-    gap:16px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:20px}
-  .brand .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.22em;
-    text-transform:uppercase;color:var(--cyan);margin-bottom:6px}
-  .brand h1{font-size:22px;font-weight:650;letter-spacing:-.01em}
-  .brand .sub{color:var(--dim);font-size:12.5px;margin-top:4px;max-width:60ch}
-  .presets{display:flex;gap:8px;flex-wrap:wrap}
-  .presets span{font-family:var(--mono);font-size:10.5px;color:var(--dimmer);
-    align-self:center;letter-spacing:.12em;text-transform:uppercase;margin-right:2px}
-  .preset{font-family:var(--mono);font-size:12px;background:var(--panel);
-    color:var(--ink);border:1px solid var(--line2);padding:7px 12px;border-radius:7px;
-    cursor:pointer;transition:.13s;letter-spacing:.02em}
-  .preset:hover{border-color:var(--cyan-dim);color:var(--cyan)}
-  .preset.p-pess:hover{border-color:var(--red);color:var(--red)}
-  .preset.p-opt:hover{border-color:var(--green);color:var(--green)}
+        /* === fonts ===
+           - Geist: display font (titles, KPI values, brand) — Vercel's modern sans, pairs cleanly with Inter
+           - Inter: body font (labels, descriptions, captions) — explicit user choice for readability
+           - Mono: tabular numbers, eyebrows, code-like UI strings */
+        --display:
+          "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
+          sans-serif;
+        --sans:
+          "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+        --mono:
+          ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
-  /* verdict banner */
-  .verdict{border:1px solid var(--line2);border-left-width:3px;border-radius:9px;
-    padding:13px 16px;margin-bottom:20px;display:flex;gap:14px;align-items:baseline;
-    background:var(--panel);flex-wrap:wrap}
-  .verdict .tag{font-family:var(--mono);font-size:11px;letter-spacing:.16em;
-    text-transform:uppercase;padding:3px 8px;border-radius:5px;white-space:nowrap}
-  .verdict .msg{font-size:14.5px;line-height:1.4}
-  .verdict .msg b{font-weight:650}
+        /* === radius scale (shadcn pattern: one base, derive others) === */
+        --radius: 10px;
+        --radius-sm: calc(
+          var(--radius) - 4px
+        ); /*  6px — badges, value inputs   */
+        --radius-md: calc(
+          var(--radius) - 2px
+        ); /*  8px — buttons                */
+        --radius-lg: var(--radius); /* 10px — cards, rail, kpi tiles */
 
-  /* layout */
-  .grid{display:grid;grid-template-columns:330px 1fr;gap:20px;align-items:start}
-  @media(max-width:920px){.grid{grid-template-columns:1fr}}
+        /* === type scale (snaps to integer px, no .5 values) === */
+        --text-xs: 11px; /* eyebrows, hints, captions, table headers */
+        --text-sm: 12px; /* labels, body small, button text          */
+        --text-base: 13px; /* card titles                              */
+        --text-md: 14px; /* body, verdict message                    */
+        --text-lg: 20px; /* KPI value                                */
+        --text-xl: 22px; /* page H1                                  */
 
-  /* control rail */
-  .rail{background:var(--panel);border:1px solid var(--line);border-radius:11px;
-    padding:4px 0;position:sticky;top:14px}
-  @media(max-width:920px){.rail{position:static}}
-  .grp{border-bottom:1px solid var(--line);padding:14px 16px 16px}
-  .grp:last-child{border-bottom:none}
-  .grp h2{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;
-    text-transform:uppercase;color:var(--dim);margin-bottom:12px;display:flex;
-    justify-content:space-between;align-items:center}
-  .grp h2 .derived{color:var(--cyan);letter-spacing:.04em;font-size:11px}
-  .ctl{margin-bottom:13px}
-  .ctl:last-child{margin-bottom:2px}
-  .ctl .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
-  .ctl label{font-size:12.5px;color:var(--ink)}
-  .ctl .hint{display:block;font-size:10.5px;color:var(--dimmer);margin-top:1px}
-  .ctl input.val{font-family:var(--mono);font-size:12.5px;background:var(--panel2);
-    color:var(--cyan);border:1px solid var(--line2);border-radius:6px;
-    padding:3px 7px;width:118px;text-align:right;font-variant-numeric:tabular-nums}
-  .ctl input.val:focus{outline:none;border-color:var(--cyan)}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;
-    background:var(--line2);border-radius:3px;outline:none;margin-top:3px}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
-    width:14px;height:14px;border-radius:50%;background:var(--cyan);cursor:pointer;
-    border:2px solid var(--bg);box-shadow:0 0 0 1px var(--cyan-dim)}
-  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;
-    background:var(--cyan);cursor:pointer;border:2px solid var(--bg)}
+        /* === focus-ring system (single rule, applied everywhere) === */
+        --ring: var(--cyan);
+        --ring-width: 2px;
+        --ring-translucent: rgba(52, 197, 212, 0.22);
 
-  /* main */
-  .main{display:flex;flex-direction:column;gap:20px}
-  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
-  @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}}
-  @media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}
-  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px 13px}
-  .kpi .k{font-family:var(--mono);font-size:10px;letter-spacing:.1em;
-    text-transform:uppercase;color:var(--dim);margin-bottom:7px;min-height:24px}
-  .kpi .v{font-family:var(--mono);font-size:21px;font-weight:600;
-    font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-  .kpi .vs{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:3px}
-  .pos{color:var(--green)} .neg{color:var(--red)} .warn{color:var(--amber)}
-  .cy{color:var(--cyan)}
+        /* === motion tokens === */
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+        --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: var(--text-md);
+        line-height: 1.45;
+        background-image:
+          radial-gradient(circle at 18% -10%, #10202410 0, transparent 55%),
+          radial-gradient(circle at 95% 0%, #1a141f10 0, transparent 50%);
+      }
+      .wrap {
+        max-width: 1360px;
+        margin: 0 auto;
+        /* fluid horizontal padding: 14px on phones → 28px on wide monitors, no media queries needed */
+        padding: 24px clamp(14px, 3.5vw, 28px) 80px;
+      }
 
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:16px}
-  .card h3{font-size:13.5px;font-weight:600;margin-bottom:2px}
-  .card .cap{font-size:11.5px;color:var(--dim);margin-bottom:12px}
-  .chart-row{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-  @media(max-width:760px){.chart-row{grid-template-columns:1fr}}
-  canvas{width:100%;display:block}
+      /* header — brand and presets sit as a deliberately-grouped pair (no center dead-zone) */
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 24px;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 16px;
+        margin-bottom: 20px;
+      }
+      .brand {
+        flex: 1 1 480px;
+        min-width: 0;
+      } /* takes available width but shrinks gracefully */
+      .brand .eyebrow {
+        font-family: var(--mono);
+        font-size: var(--text-xs);
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        margin-bottom: 6px;
+      }
+      .brand h1 {
+        font-family: var(--display);
+        font-size: var(--text-xl);
+        font-weight: 600;
+        letter-spacing: -0.015em;
+      }
+      .brand .sub {
+        color: var(--dim);
+        font-size: var(--text-sm);
+        margin-top: 4px;
+        max-width: 72ch;
+      }
+      .presets {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .presets span {
+        font-family: var(--mono);
+        font-size: var(--text-xs);
+        color: var(--dimmer);
+        align-self: center;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        margin-right: 2px;
+      }
+      .preset {
+        font-family: var(--mono);
+        font-size: var(--text-sm);
+        background: var(--panel);
+        color: var(--ink);
+        border: 1px solid var(--line2);
+        padding: 8px 12px;
+        border-radius: var(--radius-md);
+        cursor: pointer;
+        letter-spacing: 0.02em;
+        transition:
+          border-color 160ms var(--ease-out),
+          color 160ms var(--ease-out),
+          background-color 200ms var(--ease-out),
+          transform 120ms var(--ease-out),
+          box-shadow 160ms var(--ease-out);
+      }
+      .preset:active {
+        transform: scale(0.97);
+      }
+      .preset:focus-visible {
+        outline: none;
+        border-color: var(--ring);
+        box-shadow: 0 0 0 var(--ring-width) var(--ring-translucent);
+      }
+      .preset:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .preset:not(:disabled):hover {
+          border-color: var(--cyan-dim);
+          color: var(--cyan);
+        }
+        .preset.p-pess:not(:disabled):hover {
+          border-color: var(--red);
+          color: var(--red);
+        }
+        .preset.p-opt:not(:disabled):hover {
+          border-color: var(--green);
+          color: var(--green);
+        }
+      }
+      /* secondary button (rail-footer share) — quieter resting state */
+      .preset.save {
+        background: transparent;
+        color: var(--dim);
+        border-color: var(--line);
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .preset.save:hover {
+          color: var(--cyan);
+          border-color: var(--cyan-dim);
+        }
+      }
+      /* confirmation morph — green halo for ~1.3s after save */
+      .preset.save.saved {
+        color: var(--green);
+        border-color: var(--green);
+        background: rgba(63, 185, 80, 0.08);
+      }
 
-  /* table */
-  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-  th,td{text-align:right;padding:9px 10px;font-family:var(--mono);font-size:12.5px;
-    border-bottom:1px solid var(--line)}
-  th{color:var(--dim);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
-    font-weight:500;border-bottom:1px solid var(--line2)}
-  td:first-child,th:first-child{text-align:left;color:var(--ink)}
-  tbody tr:last-child td{border-bottom:none}
-  tr.hl td{background:#0e141b}
-  .foot{font-size:11px;color:var(--dimmer);margin-top:10px;line-height:1.5}
-  .legend{display:flex;gap:16px;font-family:var(--mono);font-size:11px;color:var(--dim);
-    margin-bottom:10px;flex-wrap:wrap}
-  .legend i{display:inline-block;width:10px;height:3px;border-radius:2px;
-    vertical-align:middle;margin-right:5px}
-</style>
-</head>
-<body>
-<div class="wrap">
+      /* verdict banner — sits as the first card inside .main; gap is handled by .main's grid */
+      .verdict {
+        border: 1px solid var(--line);
+        border-left-width: 3px;
+        border-radius: var(--radius-lg);
+        padding: 12px 16px;
+        display: flex;
+        gap: 14px;
+        align-items: baseline;
+        background: var(--panel);
+        flex-wrap: wrap;
+        transition: border-left-color 320ms var(--ease-in-out);
+      }
+      .verdict .tag {
+        font-family: var(--mono);
+        font-size: var(--text-xs);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        padding: 4px 8px;
+        border-radius: var(--radius-sm);
+        white-space: nowrap;
+        transition:
+          background-color 240ms var(--ease-in-out),
+          color 240ms var(--ease-in-out);
+      }
+      .verdict .msg {
+        font-size: var(--text-md);
+        line-height: 1.4;
+      }
+      .verdict .msg b {
+        font-weight: 650;
+      }
 
-  <header>
-    <div class="brand">
-      <div class="eyebrow">Deal Model · IDR · 120-month sim</div>
-      <h1>Gym Deal Simulator — Komplek Graha, Medan</h1>
-      <div class="sub">Every figure below is an assumption, not a fact. Drag the variables. The model runs month-by-month for 10 years and shows whether your capital survives, when it pays back, and whether it beats just buying the bond.</div>
-    </div>
-    <div class="presets">
-      <span>Presets</span>
-      <button class="preset p-pess" data-preset="pess">Pessimistic</button>
-      <button class="preset" data-preset="real">Realistic</button>
-      <button class="preset p-opt" data-preset="opt">Optimistic</button>
-    </div>
-  </header>
+      /* layout */
+      .grid {
+        display: grid;
+        grid-template-columns: 330px 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      @media (max-width: 920px) {
+        .grid {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+        /* mobile reading order: verdict + results FIRST, settings SECOND.
+           On desktop, the rail is a side-by-side panel so it reads as "controls".
+           On mobile that ordering becomes "scroll past 600px of sliders before seeing
+           the verdict" — exactly wrong. Swap order so results lead. */
+        .main {
+          order: 1;
+        }
+        .rail {
+          order: 2;
+        }
+        /* light label so the rail still reads as "settings" when it appears below */
+        .rail::before {
+          content: "Pengaturan skenario";
+          display: block;
+          font-family: var(--mono);
+          font-size: var(--text-xs);
+          letter-spacing: 0.18em;
+          text-transform: uppercase;
+          color: var(--dim);
+          padding: 14px 16px 0;
+        }
+      }
 
-  <div class="verdict" id="verdict">
-    <span class="tag" id="vtag">—</span>
-    <span class="msg" id="vmsg">—</span>
-  </div>
+      /* control rail */
+      .rail {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-lg);
+        padding: 4px 0;
+        position: sticky;
+        top: 14px;
+      }
+      @media (max-width: 920px) {
+        .rail {
+          position: static;
+        }
+      }
+      /* dedicated rail footer for the share action — visually separated from controls */
+      .rail-foot {
+        border-top: 1px solid var(--line);
+        padding: 12px 14px;
+      }
+      .rail-foot .preset {
+        width: 100%;
+        text-align: center;
+      }
+      .grp {
+        border-bottom: 1px solid var(--line);
+        padding: 16px;
+      }
+      .grp:last-child {
+        border-bottom: none;
+      }
+      .grp h2 {
+        font-family: var(--mono);
+        font-size: var(--text-xs);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--dim);
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .grp h2 .derived {
+        color: var(--cyan);
+        letter-spacing: 0.04em;
+        font-size: var(--text-xs);
+      }
+      .ctl {
+        margin-bottom: 12px;
+      }
+      .ctl:last-child {
+        margin-bottom: 0;
+      }
+      .ctl .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 4px;
+      }
+      .ctl label {
+        font-size: var(--text-sm);
+        color: var(--ink);
+      }
+      .ctl .hint {
+        display: block;
+        font-size: var(--text-xs);
+        color: var(--dimmer);
+        margin-top: 1px;
+      }
+      .ctl input.val {
+        font-family: var(--mono);
+        font-size: var(--text-sm);
+        background: var(--panel2);
+        color: var(--cyan);
+        border: 1px solid var(--line2);
+        border-radius: var(--radius-sm);
+        padding: 4px 8px;
+        width: 118px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        transition:
+          border-color 140ms var(--ease-out),
+          background-color 140ms var(--ease-out),
+          box-shadow 140ms var(--ease-out);
+      }
+      .ctl input.val:focus {
+        outline: none;
+        border-color: var(--ring);
+        background: var(--bg);
+        box-shadow: 0 0 0 var(--ring-width) var(--ring-translucent);
+      }
+      /* slider track + thumb — focus halo uses the shared --ring-translucent */
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 3px;
+        background: var(--line2);
+        border-radius: 999px;
+        outline: none;
+        margin-top: 4px;
+        cursor: pointer;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--cyan);
+        cursor: pointer;
+        border: 2px solid var(--bg);
+        box-shadow: 0 0 0 1px var(--cyan-dim);
+        transition:
+          transform 120ms var(--ease-out),
+          box-shadow 160ms var(--ease-out);
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--cyan);
+        cursor: pointer;
+        border: 2px solid var(--bg);
+        transition:
+          transform 120ms var(--ease-out),
+          box-shadow 160ms var(--ease-out);
+      }
+      input[type="range"]:focus::-webkit-slider-thumb {
+        box-shadow:
+          0 0 0 1px var(--cyan-dim),
+          0 0 0 calc(var(--ring-width) + 3px) var(--ring-translucent);
+      }
+      input[type="range"]:active::-webkit-slider-thumb {
+        transform: scale(1.12);
+      }
+      input[type="range"]:focus::-moz-range-thumb {
+        box-shadow: 0 0 0 calc(var(--ring-width) + 3px) var(--ring-translucent);
+      }
+      input[type="range"]:active::-moz-range-thumb {
+        transform: scale(1.12);
+      }
 
-  <div class="grid">
-    <aside class="rail" id="rail"></aside>
+      /* main — min-width:0 lets inner overflow-x containers (KPI strip + table) scroll
+     INSIDE their parent instead of pushing the whole .main column wider */
+      .main {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        min-width: 0;
+      }
 
-    <div class="main">
-      <div class="kpis" id="kpis"></div>
+      /* KPI tiles — horizontal-scroll strip. Grow to fill on wide screens, never shrink
+     below 200px on narrow ones, scroll inside .main when total exceeds available width. */
+      .kpis {
+        display: flex;
+        gap: 10px;
+        min-width: 0;
+        overflow-x: auto;
+        /* right-edge fade affordance — same language as the table-scroll wrapper */
+        -webkit-mask-image: linear-gradient(
+          to right,
+          black calc(100% - 28px),
+          transparent
+        );
+        mask-image: linear-gradient(
+          to right,
+          black calc(100% - 28px),
+          transparent
+        );
+        /* keep the scrollbar lane out of the card grid below */
+        padding-bottom: 4px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--line2) transparent;
+      }
+      .kpis::-webkit-scrollbar {
+        height: 8px;
+      }
+      .kpis::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .kpis::-webkit-scrollbar-thumb {
+        background: var(--line2);
+        border-radius: 999px;
+      }
+      .kpis::-webkit-scrollbar-thumb:hover {
+        background: var(--cyan-dim);
+      }
+      .kpi {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-lg);
+        padding: 12px;
+        /* fixed-floor flexing: grow to fill (1), never shrink (0), basis 200px */
+        flex: 1 0 200px;
+        min-width: 0;
+        transition:
+          transform 200ms var(--ease-out),
+          border-color 200ms var(--ease-out);
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .kpi:hover {
+          transform: translateY(-1px);
+          border-color: var(--line2);
+        }
+      }
+      .kpi .k {
+        font-family: var(--mono);
+        font-size: var(--text-xs);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--dim);
+        margin-bottom: 8px;
+        /* reserve 2 lines so values align horizontally across the row, regardless of label wrap */
+        min-height: 32px;
+        line-height: 1.35;
+      }
+      .kpi .v {
+        font-family: var(--mono);
+        font-size: var(--text-lg);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.01em;
+      }
+      .kpi .vs {
+        font-family: var(--mono);
+        font-size: var(--text-xs);
+        color: var(--dim);
+        margin-top: 4px;
+      }
+      .pos {
+        color: var(--green);
+      }
+      .neg {
+        color: var(--red);
+      }
+      .warn {
+        color: var(--amber);
+      }
+      .cy {
+        color: var(--cyan);
+      }
 
-      <div class="card">
-        <h3>Cash on hand — the runway</h3>
-        <div class="cap">What's actually in the bank each month. If the line crosses zero, the runway is blown and the gym closes — the breach shows in red.</div>
-        <canvas id="cashChart" height="260"></canvas>
-      </div>
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-lg);
+        padding: 16px;
+      }
+      .card h3 {
+        font-family: var(--display);
+        font-size: var(--text-base);
+        font-weight: 600;
+        letter-spacing: -0.005em;
+        margin-bottom: 2px;
+      }
+      .card .cap {
+        font-size: var(--text-xs);
+        color: var(--dim);
+        margin-bottom: 12px;
+      }
+      .chart-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      @media (max-width: 760px) {
+        .chart-row {
+          grid-template-columns: 1fr;
+        }
+      }
+      canvas {
+        width: 100%;
+        display: block;
+      }
+      /* chart hover tooltip — absolutely positioned over the canvas */
+      .chart-wrap {
+        position: relative;
+      }
+      .chart-tip {
+        position: absolute;
+        pointer-events: none;
+        opacity: 0;
+        transform: translate(-50%, calc(-100% - 8px));
+        background: var(--bg);
+        border: 1px solid var(--line2);
+        border-radius: var(--radius-sm);
+        padding: 6px 9px;
+        font-family: var(--mono);
+        font-size: var(--text-xs);
+        color: var(--ink);
+        white-space: nowrap;
+        line-height: 1.4;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        transition:
+          opacity 120ms var(--ease-out),
+          transform 120ms var(--ease-out);
+        z-index: 3;
+      }
+      .chart-tip.on {
+        opacity: 1;
+      }
+      .chart-tip .tip-x {
+        color: var(--dim);
+        font-size: 10px;
+        margin-bottom: 2px;
+        letter-spacing: 0.05em;
+      }
+      .chart-tip .tip-row {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .chart-tip .tip-row i {
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+        display: inline-block;
+      }
+      .chart-tip .tip-row b {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .chart-tip .tip-row span {
+        color: var(--dim);
+      }
 
-      <div class="chart-row">
-        <div class="card">
-          <h3>Members over time</h3>
-          <div class="cap">Plateau = monthly sign-ups ÷ churn, capped by floor space.</div>
-          <canvas id="memChart" height="220"></canvas>
+      /* table */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 8px 10px;
+        font-family: var(--mono);
+        font-size: var(--text-sm);
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        color: var(--dim);
+        font-size: var(--text-xs);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-weight: 500;
+        border-bottom: 1px solid var(--line2);
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+        color: var(--ink);
+      }
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+      tr.hl td {
+        background: var(--panel-hl);
+      }
+      /* indented detail sub-rows — visually subordinate to the parent total row above */
+      tr.sub td {
+        color: var(--dim);
+        font-size: var(--text-xs);
+        padding-top: 5px;
+        padding-bottom: 5px;
+        border-bottom: 1px solid rgba(31, 38, 48, 0.4);
+      }
+      tr.sub td:first-child {
+        padding-left: 24px;
+        color: var(--dimmer);
+        font-weight: 400;
+      }
+      /* projection table runs Y1..Y10 — min-width forces horizontal scroll inside its
+     overflow-x wrapper, regardless of viewport. The card never tries to fit the table. */
+      #projTable {
+        min-width: 1300px;
+        border-collapse: separate; /* needed so sticky cells get their own backgrounds */
+        border-spacing: 0;
+      }
+      #projTable th:first-child,
+      #projTable td:first-child {
+        white-space: nowrap;
+        /* sticky left column — row labels stay visible while Y1..Y10 cells scroll under them */
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        background: var(--panel); /* opaque, so cells underneath don't show through */
+        /* right hairline so the sticky column reads as a clear divider, not just floating text */
+        box-shadow: 1px 0 0 var(--line);
+      }
+      /* highlighted + sub rows must override the sticky background or they'd revert to --panel */
+      #projTable tr.hl td:first-child {
+        background: var(--panel-hl);
+      }
+      #projTable tr.sub td:first-child {
+        background: var(--panel);
+      }
+      /* scroll wrapper with right-edge fade affordance — tells the user "more to the right" */
+      .table-scroll {
+        position: relative;
+        overflow-x: auto;
+        -webkit-mask-image: linear-gradient(
+          to right,
+          black calc(100% - 28px),
+          transparent
+        );
+        mask-image: linear-gradient(
+          to right,
+          black calc(100% - 28px),
+          transparent
+        );
+        scrollbar-width: thin;
+      }
+      .table-scroll::-webkit-scrollbar {
+        height: 8px;
+      }
+      .table-scroll::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .table-scroll::-webkit-scrollbar-thumb {
+        background: var(--line2);
+        border-radius: 999px;
+      }
+      .table-scroll::-webkit-scrollbar-thumb:hover {
+        background: var(--cyan-dim);
+      }
+      .foot {
+        font-size: var(--text-xs);
+        color: var(--dimmer);
+        margin-top: 10px;
+        line-height: 1.5;
+      }
+      .legend {
+        display: flex;
+        gap: 16px;
+        font-family: var(--mono);
+        font-size: var(--text-xs);
+        color: var(--dim);
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+      }
+      .legend i {
+        display: inline-block;
+        width: 10px;
+        height: 3px;
+        border-radius: 2px;
+        vertical-align: middle;
+        margin-right: 5px;
+      }
+
+      /* === mobile pass === */
+      /* touch devices get bigger slider thumbs + a slightly thicker track, regardless of width */
+      @media (pointer: coarse) {
+        input[type="range"] {
+          height: 5px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+          width: 20px;
+          height: 20px;
+        }
+        input[type="range"]::-moz-range-thumb {
+          width: 20px;
+          height: 20px;
+        }
+      }
+
+      /* narrow viewports: tighten everything but keep hierarchy intact */
+      @media (max-width: 640px) {
+        /* header: shrink brand so presets row doesn't push the title to 3 lines */
+        .brand h1 {
+          font-size: 18px;
+        }
+        .brand .eyebrow {
+          font-size: 10px;
+          letter-spacing: 0.18em;
+        }
+        .brand .sub {
+          font-size: var(--text-xs);
+        }
+        header {
+          gap: 12px;
+          padding-bottom: 14px;
+          margin-bottom: 16px;
+        }
+        .presets {
+          gap: 6px;
+          width: 100%;
+          justify-content: flex-start;
+        }
+        .presets span {
+          display: none;
+        } /* "Skenario" label is redundant once the buttons obviously are presets */
+        .preset {
+          padding: 7px 10px;
+          font-size: var(--text-xs);
+        }
+        .preset.save {
+          padding: 7px 12px;
+        }
+
+        /* verdict: lighter padding, smaller tag */
+        .verdict {
+          padding: 10px 12px;
+          gap: 10px;
+          margin-bottom: 14px;
+        }
+        .verdict .msg {
+          font-size: var(--text-sm);
+          line-height: 1.45;
+        }
+
+        /* prevent iOS Safari auto-zoom on input focus (font-size must be ≥ 16px) */
+        .ctl input.val {
+          font-size: 16px;
+          width: 108px;
+          padding: 5px 8px;
+        }
+
+        /* tighter cards/groups on small screens — keep dense but breathable */
+        .card {
+          padding: 14px;
+        }
+        .grp {
+          padding: 14px;
+        }
+        .grp h2 {
+          margin-bottom: 10px;
+        }
+
+        /* table caption + foot a touch smaller on mobile */
+        .card .cap {
+          font-size: var(--text-xs);
+          line-height: 1.45;
+        }
+      }
+
+      /* very narrow (≤400px): tighten tile padding so the scroll strip feels less heavy on phones */
+      @media (max-width: 400px) {
+        .kpi {
+          padding: 10px;
+          flex-basis: 180px;
+        }
+        .kpi .v {
+          font-size: 18px;
+        }
+        .kpis {
+          gap: 8px;
+        }
+      }
+
+      /* honor reduced-motion: keep color/opacity, drop transform-based motion */
+      @media (prefers-reduced-motion: reduce) {
+        .preset,
+        .preset.save,
+        .kpi,
+        .verdict,
+        .verdict .tag,
+        input[type="range"]::-webkit-slider-thumb,
+        input[type="range"]::-moz-range-thumb {
+          transition-duration: 0.01ms !important;
+        }
+        .preset:active,
+        .kpi:hover,
+        input[type="range"]:active::-webkit-slider-thumb,
+        input[type="range"]:active::-moz-range-thumb {
+          transform: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="brand">
+          <h1>Simulator Bisnis Gym · IDR</h1>
+          <div class="sub">
+            Setiap angka di bawah adalah asumsi, bukan fakta. Geser variabelnya.
+            Model berjalan bulan demi bulan selama 10 tahun dan menunjukkan
+            apakah modal Anda bertahan, kapan balik modal, dan apakah lebih baik
+            daripada sekadar beli obligasi.
+          </div>
         </div>
-        <div class="card">
-          <h3>Annual revenue vs. operating cost</h3>
-          <div class="cap">Watch costs inflate into a capped revenue ceiling.</div>
-          <canvas id="barChart" height="220"></canvas>
+        <div class="presets">
+          <span>Skenario</span>
+          <button class="preset p-pess" data-preset="pess">Pesimis</button>
+          <button class="preset" data-preset="real">Realistis</button>
+          <button class="preset p-opt" data-preset="opt">Optimis</button>
         </div>
-      </div>
+      </header>
 
-      <div class="card">
-        <h3>10-year projection</h3>
-        <div class="cap">Annual figures. "Your equity value" = your ownership share of (cash on hand + resale value of the business). Payback is when that first exceeds your invested capital.</div>
-        <div style="overflow-x:auto">
-          <table id="projTable"></table>
+      <div class="grid">
+        <aside class="rail">
+          <div class="rail-body" id="rail"></div>
+          <div class="rail-foot">
+            <button
+              class="preset save"
+              id="sharePreset"
+              title="Salin tautan dengan setelan saat ini — teman Anda melihat skenario yang sama persis"
+            >
+              <span class="share-label">Salin tautan</span>
+            </button>
+          </div>
+        </aside>
+
+        <div class="main">
+          <div class="verdict" id="verdict">
+            <span class="tag" id="vtag"></span>
+            <span class="msg" id="vmsg"></span>
+          </div>
+          <div class="kpis" id="kpis"></div>
+
+          <div class="card">
+            <h3>Kas tersedia: runway</h3>
+            <div class="cap">
+              Saldo bank aktual tiap bulan, <b>setelah pajak</b>. Bila garis
+              menembus nol, runway habis dan gym tutup. Pelanggaran ditandai
+              warna merah.
+            </div>
+            <div class="chart-wrap">
+              <canvas id="cashChart" height="260"></canvas>
+              <div class="chart-tip" id="cashTip"></div>
+            </div>
+          </div>
+
+          <div class="chart-row">
+            <div class="card">
+              <h3>Jumlah anggota dari waktu ke waktu</h3>
+              <div class="cap">
+                Plateau = pendaftar bulanan ÷ churn, dibatasi kapasitas lantai.
+              </div>
+              <div class="chart-wrap">
+                <canvas id="memChart" height="220"></canvas>
+                <div class="chart-tip" id="memTip"></div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Pendapatan vs. biaya operasional (tahunan)</h3>
+              <div class="cap">
+                Perhatikan biaya yang naik tiap tahun menjepit pendapatan yang
+                sudah mentok.
+              </div>
+              <div class="chart-wrap">
+                <canvas id="barChart" height="220"></canvas>
+                <div class="chart-tip" id="barTip"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Proyeksi 10 tahun</h3>
+            <div class="cap">
+              Angka tahunan, semua nominal <b>setelah pajak</b> (PPh + PBJT).
+              "Nilai ekuitas Anda" = porsi kepemilikan atas (kas + nilai jual
+              bisnis). Balik modal terjadi saat angka ini pertama kali melampaui
+              modal yang Anda setor.
+            </div>
+            <div class="table-scroll">
+              <table id="projTable"></table>
+            </div>
+            <div class="foot" id="benchFoot"></div>
+          </div>
         </div>
-        <div class="foot" id="benchFoot"></div>
       </div>
     </div>
-  </div>
-</div>
 
-<script>
-"use strict";
-const $ = s => document.querySelector(s);
+    <script>
+      "use strict";
+      const $ = (s) => document.querySelector(s);
 
-/* ---------- assumptions ---------- */
-const DEFAULTS = {
-  totalCapital:1.2e9, founders:3, myCapital:4e8, capex:7e8,
-  capacity:250, startMembers:30, grossAdds:22, churnPct:6,
-  price:200000, priceIncPct:4, ptAttachPct:15, ptNet:150000, ancillary:30000,
-  rent:4170000, staff:23000000, electricity:12000000, other:6000000, costInfPct:6,
-  exitMultiple:2.5, bondPct:5
-};
-const PRESETS = {
-  pess:{grossAdds:12, churnPct:10, price:185000, priceIncPct:2, ptAttachPct:8,
-        ptNet:120000, ancillary:20000, electricity:14000000, exitMultiple:1.8},
-  real:{...DEFAULTS},
-  opt:{grossAdds:30, churnPct:5, price:230000, priceIncPct:5, ptAttachPct:30,
-       ptNet:200000, ancillary:50000, exitMultiple:3.0}
-};
-let S = {...DEFAULTS};
+      /* ---------- assumptions ---------- */
+      const DEFAULTS = {
+        totalCapital: 1.2e9,
+        mySharePct: 33.3, // persen kepemilikan Anda (myCapital = totalCapital × mySharePct/100)
+        capex: 7e8,
+        capacity: 250,
+        startMembers: 30,
+        grossAdds: 22,
+        churnPct: 6,
+        price: 200000,
+        priceIncPct: 4,
+        ptAttachPct: 15,
+        ptNet: 150000,
+        ancillary: 30000,
+        rent: 4170000,
+        staff: 23000000,
+        electricity: 12000000,
+        other: 6000000,
+        costInfPct: 6,
+        // pajak (Indonesia, per PP 20/2026 berlaku 22 April 2026)
+        // PT/CV tidak bisa lagi pakai PPh Final 0,5% UMKM. Wajib pakai PPh Badan.
+        // Tarif efektif 11% via Pasal 31E UU PPh karena omzet single-gym ≤ Rp 4,8 M.
+        pbjtPct: 0, // PBJT / Pajak Hiburan, UU HKPD 1/2022 max 10% utk pusat kebugaran
+        exitMultiple: 2.5,
+        bondPct: 5,
+      };
+      const PRESETS = {
+        pess: {
+          grossAdds: 12,
+          churnPct: 10,
+          price: 185000,
+          priceIncPct: 2,
+          ptAttachPct: 8,
+          ptNet: 120000,
+          ancillary: 20000,
+          electricity: 14000000,
+          exitMultiple: 1.8,
+        },
+        real: { ...DEFAULTS },
+        opt: {
+          grossAdds: 30,
+          churnPct: 5,
+          price: 230000,
+          priceIncPct: 5,
+          ptAttachPct: 30,
+          ptNet: 200000,
+          ancillary: 50000,
+          exitMultiple: 3.0,
+        },
+      };
+      let S = { ...DEFAULTS };
 
-/* ---------- control definitions ---------- */
-const GROUPS = [
-  {title:"Capital & setup", derived:()=>`my share ${pct(S.myCapital/S.totalCapital*100)}`, ctrls:[
-    {k:"totalCapital",l:"Total capital raised",fmt:"rp",min:2e8,max:3e9,step:5e7},
-    {k:"founders",l:"Number of founders",fmt:"int",min:1,max:6,step:1},
-    {k:"myCapital",l:"Your capital",hint:"what you personally put in",fmt:"rp",min:0,max:1.5e9,step:1e7},
-    {k:"capex",l:"Capex (equipment + fit-out + floor + launch)",hint:"spent up front, mostly unrecoverable",fmt:"rp",min:1e8,max:1.5e9,step:1e7},
-  ]},
-  {title:"Members", derived:()=>`plateau ≈ ${Math.min(S.capacity, Math.round(S.grossAdds/(S.churnPct/100)))}`, ctrls:[
-    {k:"capacity",l:"Capacity (max members the floor holds)",fmt:"int",min:80,max:500,step:10},
-    {k:"startMembers",l:"Members at opening",fmt:"int",min:0,max:200,step:5},
-    {k:"grossAdds",l:"New sign-ups per month",hint:"gross, before churn",fmt:"int",min:0,max:60,step:1},
-    {k:"churnPct",l:"Monthly churn",hint:"% of members who quit each month",fmt:"pct",min:1,max:20,step:0.5},
-  ]},
-  {title:"Pricing & revenue", ctrls:[
-    {k:"price",l:"Avg membership price / month",fmt:"rp",min:80000,max:500000,step:5000},
-    {k:"priceIncPct",l:"Annual price increase",fmt:"pct",min:0,max:15,step:0.5},
-    {k:"ptAttachPct",l:"PT attach rate",hint:"% of members buying personal training",fmt:"pct",min:0,max:60,step:1},
-    {k:"ptNet",l:"PT net margin / attached member / mo",hint:"after trainer rev-share",fmt:"rp",min:0,max:600000,step:10000},
-    {k:"ancillary",l:"Other revenue / member / mo",hint:"drinks, supplements, lockers, day passes",fmt:"rp",min:0,max:200000,step:5000},
-  ]},
-  {title:"Costs", derived:()=>`fixed ${rp(S.rent+S.staff+S.electricity+S.other)}/mo`, ctrls:[
-    {k:"rent",l:"Rent / month",fmt:"rp",min:0,max:30e6,step:500000},
-    {k:"staff",l:"Staff / month",hint:"salaries + BPJS/THR",fmt:"rp",min:0,max:80e6,step:1e6},
-    {k:"electricity",l:"Electricity / month",hint:"AC is the killer in Medan",fmt:"rp",min:0,max:50e6,step:1e6},
-    {k:"other",l:"Other / month",hint:"water, internet, cleaning, marketing, maint.",fmt:"rp",min:0,max:40e6,step:1e6},
-    {k:"costInfPct",l:"Annual cost inflation",hint:"UMK + electricity + rent creep",fmt:"pct",min:0,max:15,step:0.5},
-  ]},
-  {title:"Exit & benchmark", ctrls:[
-    {k:"exitMultiple",l:"Resale multiple",hint:"× trailing 12-mo profit, if a buyer exists",fmt:"num",min:0,max:6,step:0.1},
-    {k:"bondPct",l:"Bond benchmark (net)",hint:"the safe alternative for your money",fmt:"pct",min:0,max:12,step:0.25},
-  ]},
-];
+      /* ---------- control definitions ---------- */
+      const GROUPS = [
+        {
+          title: "Modal & persiapan",
+          derived: () =>
+            `modal Anda ≈ ${rp((S.totalCapital * S.mySharePct) / 100)}`,
+          ctrls: [
+            {
+              k: "totalCapital",
+              l: "Total modal terkumpul",
+              fmt: "rp",
+              min: 2e8,
+              max: 3e9,
+              step: 5e7,
+            },
+            {
+              k: "mySharePct",
+              l: "Persen kepemilikan Anda",
+              hint: "porsi saham Anda atas total modal yang terkumpul",
+              fmt: "pct",
+              min: 0,
+              max: 100,
+              step: 0.5,
+            },
+            {
+              k: "capex",
+              l: "Capex (alat + fit-out + lantai + launch)",
+              hint: "dikeluarkan di awal, sebagian besar tak terpulihkan",
+              fmt: "rp",
+              min: 1e8,
+              max: 1.5e9,
+              step: 1e7,
+            },
+          ],
+        },
+        {
+          title: "Anggota",
+          derived: () =>
+            `plateau ≈ ${Math.min(S.capacity, Math.round(S.grossAdds / (S.churnPct / 100)))}`,
+          ctrls: [
+            {
+              k: "capacity",
+              l: "Kapasitas (anggota maks yang muat di lantai)",
+              fmt: "int",
+              min: 80,
+              max: 500,
+              step: 10,
+            },
+            {
+              k: "startMembers",
+              l: "Anggota saat pembukaan",
+              fmt: "int",
+              min: 0,
+              max: 200,
+              step: 5,
+            },
+            {
+              k: "grossAdds",
+              l: "Pendaftar baru per bulan",
+              hint: "gross, sebelum churn",
+              fmt: "int",
+              min: 0,
+              max: 60,
+              step: 1,
+            },
+            {
+              k: "churnPct",
+              l: "Churn bulanan",
+              hint: "% anggota yang berhenti tiap bulan",
+              fmt: "pct",
+              min: 1,
+              max: 20,
+              step: 0.5,
+            },
+          ],
+        },
+        {
+          title: "Harga & pendapatan",
+          ctrls: [
+            {
+              k: "price",
+              l: "Harga membership rata-rata / bulan",
+              fmt: "rp",
+              min: 80000,
+              max: 500000,
+              step: 5000,
+            },
+            {
+              k: "priceIncPct",
+              l: "Kenaikan harga tahunan",
+              fmt: "pct",
+              min: 0,
+              max: 15,
+              step: 0.5,
+            },
+            {
+              k: "ptAttachPct",
+              l: "Attach rate PT",
+              hint: "% anggota yang ambil personal training",
+              fmt: "pct",
+              min: 0,
+              max: 60,
+              step: 1,
+            },
+            {
+              k: "ptNet",
+              l: "Margin bersih PT / member ber-PT / bln",
+              hint: "setelah bagi hasil trainer",
+              fmt: "rp",
+              min: 0,
+              max: 600000,
+              step: 10000,
+            },
+            {
+              k: "ancillary",
+              l: "Pendapatan lain / member / bln",
+              hint: "minuman, suplemen, loker, day pass",
+              fmt: "rp",
+              min: 0,
+              max: 200000,
+              step: 5000,
+            },
+          ],
+        },
+        {
+          title: "Biaya",
+          derived: () =>
+            `tetap ${rp(S.rent + S.staff + S.electricity + S.other)}/bln`,
+          ctrls: [
+            {
+              k: "rent",
+              l: "Sewa / bulan",
+              fmt: "rp",
+              min: 0,
+              max: 30e6,
+              step: 500000,
+            },
+            {
+              k: "staff",
+              l: "Staf / bulan",
+              hint: "gaji + BPJS/THR",
+              fmt: "rp",
+              min: 0,
+              max: 80e6,
+              step: 1e6,
+            },
+            {
+              k: "electricity",
+              l: "Listrik / bulan",
+              hint: "AC pembunuh utama di Medan",
+              fmt: "rp",
+              min: 0,
+              max: 50e6,
+              step: 1e6,
+            },
+            {
+              k: "other",
+              l: "Lainnya / bulan",
+              hint: "air, internet, kebersihan, marketing, maintenance",
+              fmt: "rp",
+              min: 0,
+              max: 40e6,
+              step: 1e6,
+            },
+            {
+              k: "costInfPct",
+              l: "Inflasi biaya tahunan",
+              hint: "UMK + listrik + kenaikan sewa",
+              fmt: "pct",
+              min: 0,
+              max: 15,
+              step: 0.5,
+            },
+          ],
+        },
+        {
+          title: "Pajak (hukum Indonesia 2026)",
+          derived: () => `PPh Badan 11% (Pasal 31E)`,
+          ctrls: [
+            {
+              k: "pbjtPct",
+              l: "PBJT / Pajak Hiburan",
+              hint: "UU HKPD 1/2022, maks 10% utk pusat kebugaran. Cek Perda kota; banyak kota set 0% atau 5%.",
+              fmt: "pct",
+              min: 0,
+              max: 10,
+              step: 0.5,
+            },
+          ],
+        },
+        {
+          title: "Exit & pembanding",
+          ctrls: [
+            {
+              k: "exitMultiple",
+              l: "Kelipatan jual",
+              hint: "× laba sebelum pajak 12 bulan terakhir, kalau ada pembeli",
+              fmt: "num",
+              min: 0,
+              max: 6,
+              step: 0.1,
+            },
+            {
+              k: "bondPct",
+              l: "Pembanding obligasi (bersih)",
+              hint: "alternatif aman untuk uang Anda",
+              fmt: "pct",
+              min: 0,
+              max: 12,
+              step: 0.25,
+            },
+          ],
+        },
+      ];
 
-/* ---------- formatting ---------- */
-function rp(n){
-  const a=Math.abs(n), sign=n<0?"-":"";
-  if(a>=1e9) return sign+"Rp "+(a/1e9).toFixed(a/1e9>=10?1:2)+" bn";
-  if(a>=1e6) return sign+"Rp "+(a/1e6).toFixed(a/1e6>=100?0:1)+" jt";
-  if(a>=1e3) return sign+"Rp "+(a/1e3).toFixed(0)+"k";
-  return sign+"Rp "+Math.round(a);
-}
-function pct(n){return (Math.round(n*10)/10)+"%";}
-function intc(n){return Math.round(n).toLocaleString("en-US");}
-function fmt(v,f){return f==="rp"?rp(v):f==="pct"?pct(v):f==="int"?intc(v):(Math.round(v*100)/100)+"×";}
+      /* ---------- formatting ---------- */
+      function rp(n) {
+        const a = Math.abs(n),
+          sign = n < 0 ? "-" : "";
+        if (a >= 1e9)
+          return sign + "Rp " + (a / 1e9).toFixed(a / 1e9 >= 10 ? 1 : 2) + " M"; // miliar
+        if (a >= 1e6)
+          return (
+            sign + "Rp " + (a / 1e6).toFixed(a / 1e6 >= 100 ? 0 : 1) + " jt"
+          ); // juta
+        if (a >= 1e3) return sign + "Rp " + (a / 1e3).toFixed(0) + "rb"; // ribu
+        return sign + "Rp " + Math.round(a);
+      }
+      function pct(n) {
+        return Math.round(n * 10) / 10 + "%";
+      }
+      function intc(n) {
+        return Math.round(n).toLocaleString("en-US");
+      }
+      function fmt(v, f) {
+        return f === "rp"
+          ? rp(v)
+          : f === "pct"
+            ? pct(v)
+            : f === "int"
+              ? intc(v)
+              : Math.round(v * 100) / 100 + "×";
+      }
 
-/* ---------- simulation ---------- */
-function simulate(s){
-  const months=120;
-  const fixed0 = s.rent+s.staff+s.electricity+s.other;
-  const churn=s.churnPct/100, pInc=s.priceIncPct/100, cInf=s.costInfPct/100;
-  const attach=s.ptAttachPct/100;
-  let cash = s.totalCapital - s.capex;       // working capital at t0
-  let members = s.startMembers;
-  const cashArr=[cash], memArr=[members], profArr=[0], revArr=[0], costArr=[0];
-  let trough=cash, troughM=0, beMonth=null, insolvM=null;
-  for(let m=1;m<=months;m++){
-    const y=Math.floor((m-1)/12);
-    const price=s.price*Math.pow(1+pInc,y);
-    const fixed=fixed0*Math.pow(1+cInf,y);
-    // membership dynamics: lose churn%, gain sign-ups, cap at capacity
-    members = members - churn*members + s.grossAdds;
-    if(members>s.capacity) members=s.capacity;
-    if(members<0) members=0;
-    const rev = members*price + members*attach*s.ptNet + members*s.ancillary;
-    const cost = fixed;
-    const prof = rev-cost;
-    cash += prof;
-    if(prof>0 && beMonth===null) beMonth=m;
-    if(cash<trough){trough=cash;troughM=m;}
-    if(cash<0 && insolvM===null) insolvM=m;
-    cashArr.push(cash); memArr.push(members); profArr.push(prof); revArr.push(rev); costArr.push(cost);
-  }
-  // equity value path = myShare * (cash + resale value)
-  const myShare = s.totalCapital>0 ? s.myCapital/s.totalCapital : 0;
-  const eqArr=[], myNetArr=[];
-  let payback=null;
-  for(let m=0;m<=months;m++){
-    let t12=0; for(let k=Math.max(1,m-11);k<=m;k++) t12+=profArr[k]||0;
-    let resale = (t12>0 && (insolvM===null||m<insolvM)) ? s.exitMultiple*t12 : 0;
-    if(insolvM!==null && m>=insolvM) resale=0;
-    const eq = myShare*(cashArr[m]+resale);
-    eqArr.push(eq);
-    myNetArr.push(eq - s.myCapital);
-    if(payback===null && m>0 && eq>=s.myCapital) payback=m;
-  }
-  const eq10=eqArr[months];
-  const mult10= s.myCapital>0 ? eq10/s.myCapital : 0;
-  const ann10= mult10>0 ? Math.pow(mult10,1/10)-1 : -1;
-  const steady=Math.min(s.capacity, churn>0?Math.round(s.grossAdds/churn):s.capacity);
-  return {months,cashArr,memArr,profArr,revArr,costArr,eqArr,myNetArr,myShare,
-    trough,troughM,beMonth,insolvM,payback,eq10,mult10,ann10,steady};
-}
+      /* ---------- simulation ---------- */
+      function simulate(s) {
+        const months = 120;
+        const fixed0 = s.rent + s.staff + s.electricity + s.other;
+        const churn = s.churnPct / 100,
+          pInc = s.priceIncPct / 100,
+          cInf = s.costInfPct / 100;
+        const attach = s.ptAttachPct / 100;
+        const pbjt = s.pbjtPct / 100;
+        // derived: capital you personally put in = total capital × your ownership %
+        const myCapital = (s.totalCapital * s.mySharePct) / 100;
+        const myShare = s.mySharePct / 100;
+        let cash = s.totalCapital - s.capex; // working capital at t0
+        let members = s.startMembers;
+        const cashArr = [cash],
+          memArr = [members],
+          profArr = [0], // PRE-tax profit (rev - cost) — kept for resale multiple semantic
+          revArr = [0],
+          costArr = [0],
+          taxArr = [0], // monthly total tax (PPh + PBJT)
+          pphArr = [0], // monthly PPh (Badan 11% via Pasal 31E)
+          pbjtArr = [0], // monthly PBJT only (regional gross-revenue tax)
+          profNetArr = [0]; // AFTER-tax profit — what actually moves cash
+        let trough = cash,
+          troughM = 0,
+          beMonth = null,
+          insolvM = null;
+        for (let m = 1; m <= months; m++) {
+          const y = Math.floor((m - 1) / 12); // 0..9
+          const price = s.price * Math.pow(1 + pInc, y);
+          const fixed = fixed0 * Math.pow(1 + cInf, y);
+          // membership dynamics: lose churn%, gain sign-ups, cap at capacity
+          members = members - churn * members + s.grossAdds;
+          if (members > s.capacity) members = s.capacity;
+          if (members < 0) members = 0;
+          const rev =
+            members * price +
+            members * attach * s.ptNet +
+            members * s.ancillary;
+          const cost = fixed;
+          const profPre = rev - cost;
 
-/* ---------- render KPIs + verdict ---------- */
-function renderKpis(r){
-  const survives = r.insolvM===null;
-  const cards=[
-    {k:"Steady-state members", v:intc(r.steady), vs:r.steady>=S.capacity?"hits capacity":"churn-limited",
-      cls:r.steady>=S.capacity?"cy":""},
-    {k:"Break-even (monthly P&L)", v:r.beMonth?`mo ${r.beMonth}`:"never",
-      vs:r.beMonth?`year ${(r.beMonth/12).toFixed(1)}`:"runs at a loss", cls:r.beMonth?"":"neg"},
-    {k:"Cash trough", v:rp(r.trough), vs:survives?`survives · mo ${r.troughM}`:`INSOLVENT mo ${r.insolvM}`,
-      cls:survives?(r.trough<S.totalCapital*0.12?"warn":"pos"):"neg"},
-    {k:"Your payback", v:r.payback?`${(r.payback/12).toFixed(1)} yr`:"none",
-      vs:r.payback?`month ${r.payback}`:"capital not returned", cls:r.payback?"":"neg"},
-    {k:"Your 10-yr multiple", v:(r.mult10).toFixed(2)+"×", vs:rp(r.eq10)+" equity",
-      cls:r.mult10>=1.5?"pos":r.mult10>=1?"":"neg"},
-    {k:"Implied annual return", v:(r.ann10*100>=0?"+":"")+(r.ann10*100).toFixed(1)+"%",
-      vs:`bond ${pct(S.bondPct)}`, cls:r.ann10>=S.bondPct/100*1.6?"pos":r.ann10>=S.bondPct/100?"":"neg"},
-  ];
-  $("#kpis").innerHTML=cards.map(c=>
-    `<div class="kpi"><div class="k">${c.k}</div><div class="v ${c.cls}">${c.v}</div><div class="vs">${c.vs}</div></div>`
-  ).join("");
+          // --- Indonesian tax (per PP 20/2026 + UU HKPD 1/2022 + UU PPh Pasal 31E) ---
+          // PT/CV (3-founder gym) cannot use PPh Final 0,5% UMKM anymore (PP 20/2026).
+          // Wajib PPh Badan. Tarif efektif 11% via Pasal 31E (omzet single-gym << Rp 4,8 M).
+          const pbjtAmt = rev * pbjt; // regional gross-revenue tax (PBJT)
+          const taxable = profPre - pbjtAmt; // PBJT is a deductible expense for PKP
+          const pph = taxable > 0 ? taxable * 0.11 : 0; // 22% × 50% diskon = 11%
+          const tax = pph + pbjtAmt;
+          const profNet = profPre - tax; // after-tax — drives cash
 
-  // verdict
-  const bond=S.bondPct/100, V=$("#verdict"),T=$("#vtag"),M=$("#vmsg");
-  let col,tag,msg;
-  if(r.insolvM!==null){
-    col="var(--red)";tag="Insolvent";
-    msg=`You run out of cash in <b>month ${r.insolvM}</b> (year ${(r.insolvM/12).toFixed(1)}). The runway is blown before the gym matures — you lose most of your <b>${rp(S.myCapital)}</b> unless someone injects more.`;
-  }else if(r.ann10<bond){
-    col="var(--amber)";tag="Underperforms bond";
-    msg=`Survives, but your money compounds at <b>${(r.ann10*100).toFixed(1)}%/yr</b> — below the <b>${pct(S.bondPct)}</b> bond, for ${r.payback?`${(r.payback/12).toFixed(1)} years to payback, `:""}10 years of illiquidity and your labor. The safe option wins.`;
-  }else if(r.ann10<bond*1.6){
-    col="var(--ink)";tag="Marginally beats bond";
-    msg=`<b>${(r.ann10*100).toFixed(1)}%/yr</b> vs the <b>${pct(S.bondPct)}</b> bond. A thin premium for taking on illiquidity, operating risk, and your time. Only worth it if you value the learning / software wedge separately.`;
-  }else{
-    col="var(--green)";tag="Beats bond";
-    msg=`<b>${(r.ann10*100).toFixed(1)}%/yr</b> and a <b>${r.mult10.toFixed(1)}×</b> over 10 years — a real premium over the ${pct(S.bondPct)} bond. Note: returns this strong usually require escaping the single-box capacity cap (a 2nd location or the software play).`;
-  }
-  V.style.borderLeftColor=col;T.style.background=col+"22";T.style.color=col;T.textContent=tag;M.innerHTML=msg;
-}
+          cash += profNet;
+          if (profNet > 0 && beMonth === null) beMonth = m; // break-even = after-tax positive
+          if (cash < trough) {
+            trough = cash;
+            troughM = m;
+          }
+          if (cash < 0 && insolvM === null) insolvM = m;
+          cashArr.push(cash);
+          memArr.push(members);
+          profArr.push(profPre);
+          revArr.push(rev);
+          costArr.push(cost);
+          taxArr.push(tax);
+          pphArr.push(pph);
+          pbjtArr.push(pbjtAmt);
+          profNetArr.push(profNet);
+        }
+        // equity value path = myShare * (cash + resale value)
+        // resale uses PRE-tax trailing-12 profit (matches "× laba sebelum pajak 12 bln" caption
+        // and Indonesian SME M&A practice of quoting multiples on PBT/EBITDA)
+        const eqArr = [],
+          myNetArr = [];
+        let payback = null;
+        for (let m = 0; m <= months; m++) {
+          let t12 = 0;
+          for (let k = Math.max(1, m - 11); k <= m; k++) t12 += profArr[k] || 0;
+          let resale =
+            t12 > 0 && (insolvM === null || m < insolvM)
+              ? s.exitMultiple * t12
+              : 0;
+          if (insolvM !== null && m >= insolvM) resale = 0;
+          const eq = myShare * (cashArr[m] + resale);
+          eqArr.push(eq);
+          myNetArr.push(eq - myCapital);
+          if (payback === null && m > 0 && eq >= myCapital) payback = m;
+        }
+        const eq10 = eqArr[months];
+        const mult10 = myCapital > 0 ? eq10 / myCapital : 0;
+        const ann10 = mult10 > 0 ? Math.pow(mult10, 1 / 10) - 1 : -1;
+        const steady = Math.min(
+          s.capacity,
+          churn > 0 ? Math.round(s.grossAdds / churn) : s.capacity,
+        );
+        // total tax across the 10-yr horizon — useful for the "Pajak total 10 thn" surfacing
+        let taxTotal = 0;
+        for (let m = 1; m <= months; m++) taxTotal += taxArr[m];
+        return {
+          months,
+          cashArr,
+          memArr,
+          profArr,
+          revArr,
+          costArr,
+          taxArr,
+          pphArr,
+          pbjtArr,
+          profNetArr,
+          eqArr,
+          myNetArr,
+          myShare,
+          myCapital,
+          trough,
+          troughM,
+          beMonth,
+          insolvM,
+          payback,
+          eq10,
+          mult10,
+          ann10,
+          steady,
+          taxTotal,
+        };
+      }
 
-/* ---------- projection table ---------- */
-function renderTable(r){
-  const yrs=[1,2,3,5,10];
-  const sum=(arr,y)=>{let t=0;for(let m=(y-1)*12+1;m<=y*12;m++)t+=arr[m]||0;return t;};
-  let head=`<thead><tr><th>End of year</th>`+yrs.map(y=>`<th>Y${y}</th>`).join("")+`</tr></thead>`;
-  const rows=[
-    {l:"Members",f:y=>intc(r.memArr[y*12]),cls:y=>""},
-    {l:"Revenue",f:y=>rp(sum(r.revArr,y)),cls:y=>""},
-    {l:"Operating cost",f:y=>rp(sum(r.costArr,y)),cls:y=>""},
-    {l:"Business profit",f:y=>rp(sum(r.profArr,y)),cls:y=>sum(r.profArr,y)>=0?"pos":"neg",hl:true},
-    {l:"Cash on hand",f:y=>rp(r.cashArr[y*12]),cls:y=>r.cashArr[y*12]>=0?"":"neg"},
-    {l:"Your equity value",f:y=>rp(r.eqArr[y*12]),cls:y=>r.eqArr[y*12]>=S.myCapital?"pos":"",hl:true},
-  ];
-  let body="<tbody>"+rows.map(row=>
-    `<tr class="${row.hl?'hl':''}"><td>${row.l}</td>`+
-    yrs.map(y=>`<td class="${row.cls(y)}">${row.f(y)}</td>`).join("")+`</tr>`
-  ).join("")+"</tbody>";
-  $("#projTable").innerHTML=head+body;
+      /* ---------- render KPIs + verdict ---------- */
+      function renderKpis(r) {
+        const survives = r.insolvM === null;
+        const cards = [
+          {
+            k: "Anggota steady-state",
+            v: intc(r.steady),
+            vs: r.steady >= S.capacity ? "kena kapasitas" : "dibatasi churn",
+            cls: r.steady >= S.capacity ? "cy" : "",
+          },
+          {
+            k: "Break-even (P&L bulanan)",
+            v: r.beMonth ? `bln ${r.beMonth}` : "tidak pernah",
+            vs: r.beMonth
+              ? `tahun ${(r.beMonth / 12).toFixed(1)}`
+              : "merugi terus",
+            cls: r.beMonth ? "" : "neg",
+          },
+          {
+            k: "Kas terendah",
+            v: rp(r.trough),
+            vs: survives
+              ? `selamat · bln ${r.troughM}`
+              : `BANGKRUT bln ${r.insolvM}`,
+            cls: survives
+              ? r.trough < S.totalCapital * 0.12
+                ? "warn"
+                : "pos"
+              : "neg",
+          },
+          {
+            k: "Balik modal Anda",
+            v: r.payback ? `${(r.payback / 12).toFixed(1)} thn` : "tidak ada",
+            vs: r.payback ? `bulan ${r.payback}` : "modal tidak kembali",
+            cls: r.payback ? "" : "neg",
+          },
+          {
+            k: "Kelipatan 10-thn Anda",
+            v: r.mult10.toFixed(2) + "×",
+            vs: rp(r.eq10) + " ekuitas",
+            cls: r.mult10 >= 1.5 ? "pos" : r.mult10 >= 1 ? "" : "neg",
+          },
+          {
+            k: "Imbal hasil tahunan",
+            v:
+              (r.ann10 * 100 >= 0 ? "+" : "") +
+              (r.ann10 * 100).toFixed(1) +
+              "%",
+            vs: `obligasi ${pct(S.bondPct)}`,
+            cls:
+              r.ann10 >= (S.bondPct / 100) * 1.6
+                ? "pos"
+                : r.ann10 >= S.bondPct / 100
+                  ? ""
+                  : "neg",
+          },
+        ];
+        $("#kpis").innerHTML = cards
+          .map(
+            (c) =>
+              `<div class="kpi"><div class="k">${c.k}</div><div class="v ${c.cls}">${c.v}</div><div class="vs">${c.vs}</div></div>`,
+          )
+          .join("");
 
-  const bond10=S.myCapital*Math.pow(1+S.bondPct/100,10);
-  $("#benchFoot").innerHTML=
-    `Your ${rp(S.myCapital)} in the gym → <b style="color:${r.eq10>=bond10?'var(--green)':'var(--red)'}">${rp(r.eq10)}</b> after 10 yrs (illiquid). `+
-    `Same money in the ${pct(S.bondPct)} bond → <b>${rp(bond10)}</b> (liquid, no effort, no risk).`;
-}
+        // verdict
+        const bond = S.bondPct / 100,
+          V = $("#verdict"),
+          T = $("#vtag"),
+          M = $("#vmsg");
+        let col, tag, msg;
+        if (r.insolvM !== null) {
+          col = "var(--red)";
+          tag = "Bangkrut";
+          msg = `Anda kehabisan kas pada <b>bulan ${r.insolvM}</b> (tahun ${(r.insolvM / 12).toFixed(1)}). Runway habis sebelum gym matang. Anda kehilangan sebagian besar dari <b>${rp(r.myCapital)}</b> kecuali ada yang menyuntik modal lagi.`;
+        } else if (r.ann10 < bond) {
+          col = "var(--amber)";
+          tag = "Kalah dari obligasi";
+          msg = `Selamat, tapi uang Anda hanya berbunga <b>${(r.ann10 * 100).toFixed(1)}%/thn</b>, di bawah obligasi <b>${pct(S.bondPct)}</b>, dengan ${r.payback ? `${(r.payback / 12).toFixed(1)} tahun balik modal, ` : ""}10 tahun tidak likuid, dan tenaga Anda. Opsi aman menang.`;
+        } else if (r.ann10 < bond * 1.6) {
+          col = "var(--ink)";
+          tag = "Sedikit di atas obligasi";
+          msg = `<b>${(r.ann10 * 100).toFixed(1)}%/thn</b> vs obligasi <b>${pct(S.bondPct)}</b>. Premium tipis untuk menanggung iliquid, risiko operasional, dan waktu Anda. Hanya layak kalau Anda menghargai pembelajaran / wedge software secara terpisah.`;
+        } else {
+          col = "var(--green)";
+          tag = "Mengalahkan obligasi";
+          msg = `<b>${(r.ann10 * 100).toFixed(1)}%/thn</b> dan <b>${r.mult10.toFixed(1)}×</b> dalam 10 tahun, premium nyata di atas obligasi ${pct(S.bondPct)}. Catatan: imbal hasil sekuat ini biasanya butuh keluar dari batas kapasitas satu lokasi (cabang ke-2 atau permainan software).`;
+        }
+        V.style.borderLeftColor = col;
+        T.style.background = col + "22";
+        T.style.color = col;
+        T.textContent = tag;
+        M.innerHTML = msg;
+      }
 
-/* ---------- canvas helpers ---------- */
-function setup(cv){
-  const dpr=window.devicePixelRatio||1, w=cv.clientWidth, h=cv.height;
-  cv.width=w*dpr;cv.style.height=h+"px";
-  const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,w,h);return {ctx,w,h};
-}
-const PAD={l:52,r:12,t:12,b:24};
-function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;
-  return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p;}
-function gridY(ctx,w,h,min,max,fmtFn){
-  ctx.font="10px ui-monospace,monospace";ctx.textAlign="right";ctx.textBaseline="middle";
-  const steps=4;
-  for(let i=0;i<=steps;i++){
-    const val=min+(max-min)*i/steps;
-    const y=PAD.t+(h-PAD.t-PAD.b)*(1-i/steps);
-    ctx.strokeStyle="#1a212b";ctx.lineWidth=1;ctx.beginPath();
-    ctx.moveTo(PAD.l,y);ctx.lineTo(w-PAD.r,y);ctx.stroke();
-    ctx.fillStyle="#5a6878";ctx.fillText(fmtFn(val),PAD.l-7,y);
-  }
-}
-function xlabels(ctx,w,h,n,every){
-  ctx.font="10px ui-monospace,monospace";ctx.textAlign="center";ctx.textBaseline="top";
-  ctx.fillStyle="#5a6878";
-  for(let m=0;m<=n;m+=every){
-    const x=PAD.l+(w-PAD.l-PAD.r)*(m/n);
-    ctx.fillText("Y"+(m/12),x,h-PAD.b+6);
-  }
-}
+      /* ---------- projection table ---------- */
+      function renderTable(r) {
+        const yrs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        const sum = (arr, y) => {
+          let t = 0;
+          for (let m = (y - 1) * 12 + 1; m <= y * 12; m++) t += arr[m] || 0;
+          return t;
+        };
+        let head =
+          `<thead><tr><th>Akhir tahun</th>` +
+          yrs.map((y) => `<th>Y${y}</th>`).join("") +
+          `</tr></thead>`;
+        const fmtSub = (n) => (n > 0 ? "-" + rp(n) : ""); // sub-row formatting (empty if no charge)
+        const rows = [
+          { l: "Anggota", f: (y) => intc(r.memArr[y * 12]), cls: (y) => "" },
+          { l: "Pendapatan", f: (y) => rp(sum(r.revArr, y)), cls: (y) => "" },
+          {
+            l: "Biaya operasional",
+            f: (y) => rp(sum(r.costArr, y)),
+            cls: (y) => "",
+          },
+          {
+            l: "Laba sebelum pajak",
+            f: (y) => rp(sum(r.profArr, y)),
+            cls: (y) => (sum(r.profArr, y) >= 0 ? "pos" : "neg"),
+          },
+          {
+            l: "Pajak (PPh + PBJT)",
+            f: (y) => "-" + rp(sum(r.taxArr, y)).replace(/^-/, ""),
+            cls: (y) => "warn",
+          },
+          // --- detail breakdown: always Badan 11%, plus PBJT only if rate > 0 ---
+          {
+            l: "↳ PPh Badan 11% × PKP (Pasal 31E)",
+            f: (y) => fmtSub(sum(r.pphArr, y)),
+            cls: (y) => "sub",
+            sub: true,
+          },
+          ...(S.pbjtPct > 0
+            ? [
+                {
+                  l: `↳ PBJT (${Math.round(S.pbjtPct * 10) / 10}% × omzet)`,
+                  f: (y) => fmtSub(sum(r.pbjtArr, y)),
+                  cls: (y) => "sub",
+                  sub: true,
+                },
+              ]
+            : []),
+          {
+            l: "Laba bersih",
+            f: (y) => rp(sum(r.profNetArr, y)),
+            cls: (y) => (sum(r.profNetArr, y) >= 0 ? "pos" : "neg"),
+            hl: true,
+          },
+          {
+            l: "Kas tersedia",
+            f: (y) => rp(r.cashArr[y * 12]),
+            cls: (y) => (r.cashArr[y * 12] >= 0 ? "" : "neg"),
+          },
+          {
+            l: "Nilai ekuitas Anda",
+            f: (y) => rp(r.eqArr[y * 12]),
+            cls: (y) => (r.eqArr[y * 12] >= r.myCapital ? "pos" : ""),
+            hl: true,
+          },
+        ];
+        let body =
+          "<tbody>" +
+          rows
+            .map((row) => {
+              const klass = row.hl ? "hl" : row.sub ? "sub" : "";
+              return (
+                `<tr class="${klass}"><td>${row.l}</td>` +
+                yrs
+                  .map((y) => `<td class="${row.cls(y)}">${row.f(y)}</td>`)
+                  .join("") +
+                `</tr>`
+              );
+            })
+            .join("") +
+          "</tbody>";
+        $("#projTable").innerHTML = head + body;
 
-function drawCash(r){
-  const {ctx,w,h}=setup($("#cashChart"));
-  const arr=r.cashArr,n=r.months;
-  let mn=Math.min(0,...arr), mx=Math.max(...arr,1);
-  mx=niceMax(mx); mn = mn<0 ? -niceMax(-mn) : 0;
-  const X=m=>PAD.l+(w-PAD.l-PAD.r)*(m/n);
-  const Y=v=>PAD.t+(h-PAD.t-PAD.b)*(1-(v-mn)/(mx-mn));
-  gridY(ctx,w,h,mn,mx,rp); xlabels(ctx,w,h,n,12);
-  const zeroY=Y(0);
-  // area fill (split at zero)
-  const breach=r.insolvM!==null;
-  ctx.beginPath();ctx.moveTo(X(0),zeroY);
-  for(let m=0;m<=n;m++)ctx.lineTo(X(m),Y(arr[m]));
-  ctx.lineTo(X(n),zeroY);ctx.closePath();
-  const g=ctx.createLinearGradient(0,PAD.t,0,h-PAD.b);
-  g.addColorStop(0, breach?"#f8514922":"#34c5d433");
-  g.addColorStop(1, breach?"#f8514908":"#34c5d405");
-  ctx.fillStyle=g;ctx.fill();
-  // zero line emphasized
-  ctx.strokeStyle="#3a4452";ctx.lineWidth=1.5;ctx.setLineDash([4,3]);
-  ctx.beginPath();ctx.moveTo(PAD.l,zeroY);ctx.lineTo(w-PAD.r,zeroY);ctx.stroke();ctx.setLineDash([]);
-  // line, segmented colour by sign
-  ctx.lineWidth=2;
-  for(let m=1;m<=n;m++){
-    ctx.strokeStyle=(arr[m]<0||arr[m-1]<0)?"#f85149":"#34c5d4";
-    ctx.beginPath();ctx.moveTo(X(m-1),Y(arr[m-1]));ctx.lineTo(X(m),Y(arr[m]));ctx.stroke();
-  }
-  // trough marker
-  ctx.fillStyle=r.trough<0?"#f85149":"#d6a229";
-  ctx.beginPath();ctx.arc(X(r.troughM),Y(r.trough),3.5,0,7);ctx.fill();
-}
+        const bond10 = r.myCapital * Math.pow(1 + S.bondPct / 100, 10);
+        $("#benchFoot").innerHTML =
+          `${rp(r.myCapital)} Anda di gym → <b style="color:${r.eq10 >= bond10 ? "var(--green)" : "var(--red)"}">${rp(r.eq10)}</b> setelah 10 tahun, <b>net pajak</b> (tidak likuid). ` +
+          `Uang yang sama di obligasi ${pct(S.bondPct)} → <b>${rp(bond10)}</b> (likuid, tanpa usaha, tanpa risiko). ` +
+          `Total pajak dibayar selama 10 tahun: <b>${rp(r.taxTotal)}</b>.`;
+      }
 
-function drawMembers(r){
-  const {ctx,w,h}=setup($("#memChart"));
-  const arr=r.memArr,n=r.months;
-  const mx=niceMax(Math.max(S.capacity,...arr));
-  const X=m=>PAD.l+(w-PAD.l-PAD.r)*(m/n);
-  const Y=v=>PAD.t+(h-PAD.t-PAD.b)*(1-v/mx);
-  gridY(ctx,w,h,0,mx,v=>intc(v)); xlabels(ctx,w,h,n,12);
-  // capacity line
-  ctx.strokeStyle="#9d83d655";ctx.lineWidth=1;ctx.setLineDash([5,4]);
-  ctx.beginPath();ctx.moveTo(PAD.l,Y(S.capacity));ctx.lineTo(w-PAD.r,Y(S.capacity));ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle="#9d83d6";ctx.font="10px ui-monospace,monospace";ctx.textAlign="left";ctx.textBaseline="bottom";
-  ctx.fillText("capacity",PAD.l+4,Y(S.capacity)-2);
-  // members area + line
-  ctx.beginPath();ctx.moveTo(X(0),Y(0));
-  for(let m=0;m<=n;m++)ctx.lineTo(X(m),Y(arr[m]));
-  ctx.lineTo(X(n),Y(0));ctx.closePath();
-  ctx.fillStyle="#34c5d418";ctx.fill();
-  ctx.strokeStyle="#34c5d4";ctx.lineWidth=2;ctx.beginPath();
-  for(let m=0;m<=n;m++)m?ctx.lineTo(X(m),Y(arr[m])):ctx.moveTo(X(m),Y(arr[m]));
-  ctx.stroke();
-}
+      /* ---------- chart tooltip plumbing ----------
+         Each chart draw() registers a getTip(m) and getY(m) on chartTips[canvasId].
+         The mousemove handler reads them on hover and positions a small DOM tooltip
+         above the corresponding data point. Touch is supported via touchmove. */
+      const chartTips = {};
+      function attachTip(canvasId, tipId) {
+        const cv = $("#" + canvasId);
+        const tip = $("#" + tipId);
+        if (!cv || !tip) return;
+        const hide = () => tip.classList.remove("on");
+        function onMove(clientX, clientY) {
+          const state = chartTips[canvasId];
+          if (!state) return hide();
+          const rect = cv.getBoundingClientRect();
+          const x = clientX - rect.left;
+          if (x < PAD.l || x > rect.width - PAD.r) return hide();
+          const frac = (x - PAD.l) / (rect.width - PAD.l - PAD.r);
+          const m = Math.max(
+            0,
+            Math.min(state.n, Math.round(frac * state.n)),
+          );
+          const html = state.getTip(m);
+          if (!html) return hide();
+          // snap left to the data point's actual x (not raw mouse)
+          const snappedX = PAD.l + (rect.width - PAD.l - PAD.r) * (m / state.n);
+          const y = state.getY ? state.getY(m) : 0;
+          // edge-aware horizontal anchoring so the tooltip never overflows the chart
+          let tx = "-50%";
+          if (snappedX < rect.width * 0.18) tx = "0";
+          else if (snappedX > rect.width * 0.82) tx = "-100%";
+          tip.innerHTML = html;
+          tip.style.left = snappedX + "px";
+          tip.style.top = y + "px";
+          tip.style.transform = `translate(${tx}, calc(-100% - 10px))`;
+          tip.classList.add("on");
+        }
+        cv.addEventListener("mousemove", (e) => onMove(e.clientX, e.clientY));
+        cv.addEventListener("mouseleave", hide);
+        // touch: show on first tap (touchstart), follow finger (touchmove), hide on lift
+        const onTouch = (e) => {
+          if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
+        };
+        cv.addEventListener("touchstart", onTouch, { passive: true });
+        cv.addEventListener("touchmove", onTouch, { passive: true });
+        cv.addEventListener("touchend", hide);
+        cv.addEventListener("touchcancel", hide);
+      }
 
-function drawBars(r){
-  const {ctx,w,h}=setup($("#barChart"));
-  const yrs=10,sum=(a,y)=>{let t=0;for(let m=(y-1)*12+1;m<=y*12;m++)t+=a[m]||0;return t;};
-  const rev=[],cost=[];for(let y=1;y<=yrs;y++){rev.push(sum(r.revArr,y));cost.push(sum(r.costArr,y));}
-  const mx=niceMax(Math.max(...rev,...cost,1));
-  const plotW=w-PAD.l-PAD.r, slot=plotW/yrs, bw=slot*0.32;
-  const Y=v=>PAD.t+(h-PAD.t-PAD.b)*(1-v/mx);
-  gridY(ctx,w,h,0,mx,rp);
-  ctx.font="10px ui-monospace,monospace";ctx.textAlign="center";ctx.textBaseline="top";ctx.fillStyle="#5a6878";
-  for(let y=1;y<=yrs;y++){
-    const cx=PAD.l+slot*(y-0.5);
-    ctx.fillStyle="#1b6873cc";ctx.fillRect(cx-bw-1,Y(rev[y-1]),bw,(h-PAD.b)-Y(rev[y-1]));
-    ctx.fillStyle="#34c5d4";ctx.fillRect(cx-bw-1,Y(rev[y-1]),bw,2);
-    ctx.fillStyle="#3a4452";ctx.fillRect(cx+1,Y(cost[y-1]),bw,(h-PAD.b)-Y(cost[y-1]));
-    ctx.fillStyle="#5a6878";ctx.fillText("Y"+y,cx,h-PAD.b+6);
-  }
-}
+      /* ---------- canvas helpers ---------- */
+      function setup(cv) {
+        // cache the original (logical) height once — after we set cv.height = h*dpr below,
+        // cv.height no longer reads back as the HTML attribute value
+        if (!cv.dataset.lh) cv.dataset.lh = cv.height;
+        const dpr = window.devicePixelRatio || 1;
+        const w = cv.clientWidth;
+        const h = parseInt(cv.dataset.lh, 10);
+        cv.width = w * dpr;
+        cv.height = h * dpr; // buffer (device pixels)
+        cv.style.width = w + "px";
+        cv.style.height = h + "px"; // display (CSS pixels)
+        const ctx = cv.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // draw in logical units
+        ctx.clearRect(0, 0, w, h);
+        // crisper text on hi-dpi
+        ctx.textRendering = "geometricPrecision";
+        return { ctx, w, h };
+      }
+      const PAD = { l: 52, r: 12, t: 12, b: 24 };
+      function niceMax(v) {
+        if (v <= 0) return 1;
+        const p = Math.pow(10, Math.floor(Math.log10(v)));
+        const n = v / p;
+        return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+      }
+      function gridY(ctx, w, h, min, max, fmtFn) {
+        ctx.font = "10px ui-monospace,monospace";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        const steps = 4;
+        for (let i = 0; i <= steps; i++) {
+          const val = min + ((max - min) * i) / steps;
+          const y = PAD.t + (h - PAD.t - PAD.b) * (1 - i / steps);
+          ctx.strokeStyle = "#1a212b";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(PAD.l, y);
+          ctx.lineTo(w - PAD.r, y);
+          ctx.stroke();
+          ctx.fillStyle = "#5a6878";
+          ctx.fillText(fmtFn(val), PAD.l - 7, y);
+        }
+      }
+      function xlabels(ctx, w, h, n, every) {
+        ctx.font = "10px ui-monospace,monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = "#5a6878";
+        for (let m = 0; m <= n; m += every) {
+          const x = PAD.l + (w - PAD.l - PAD.r) * (m / n);
+          ctx.fillText("Y" + m / 12, x, h - PAD.b + 6);
+        }
+      }
 
-/* ---------- build rail ---------- */
-function buildRail(){
-  const rail=$("#rail");rail.innerHTML="";
-  GROUPS.forEach((g,gi)=>{
-    const div=document.createElement("div");div.className="grp";
-    div.innerHTML=`<h2>${g.title}<span class="derived" data-derived="${gi}"></span></h2>`;
-    g.ctrls.forEach(c=>{
-      const id="c_"+c.k;
-      const row=document.createElement("div");row.className="ctl";
-      row.innerHTML=`
+      function drawCash(r) {
+        const { ctx, w, h } = setup($("#cashChart"));
+        const arr = r.cashArr,
+          n = r.months;
+        let mn = Math.min(0, ...arr),
+          mx = Math.max(...arr, 1);
+        mx = niceMax(mx);
+        mn = mn < 0 ? -niceMax(-mn) : 0;
+        const X = (m) => PAD.l + (w - PAD.l - PAD.r) * (m / n);
+        const Y = (v) =>
+          PAD.t + (h - PAD.t - PAD.b) * (1 - (v - mn) / (mx - mn));
+        gridY(ctx, w, h, mn, mx, rp);
+        xlabels(ctx, w, h, n, 12);
+        const zeroY = Y(0);
+        // area fill (split at zero)
+        const breach = r.insolvM !== null;
+        ctx.beginPath();
+        ctx.moveTo(X(0), zeroY);
+        for (let m = 0; m <= n; m++) ctx.lineTo(X(m), Y(arr[m]));
+        ctx.lineTo(X(n), zeroY);
+        ctx.closePath();
+        const g = ctx.createLinearGradient(0, PAD.t, 0, h - PAD.b);
+        g.addColorStop(0, breach ? "#f8514922" : "#34c5d433");
+        g.addColorStop(1, breach ? "#f8514908" : "#34c5d405");
+        ctx.fillStyle = g;
+        ctx.fill();
+        // zero line emphasized
+        ctx.strokeStyle = "#3a4452";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(PAD.l, zeroY);
+        ctx.lineTo(w - PAD.r, zeroY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // line, segmented colour by sign
+        ctx.lineWidth = 2;
+        for (let m = 1; m <= n; m++) {
+          ctx.strokeStyle =
+            arr[m] < 0 || arr[m - 1] < 0 ? "#f85149" : "#34c5d4";
+          ctx.beginPath();
+          ctx.moveTo(X(m - 1), Y(arr[m - 1]));
+          ctx.lineTo(X(m), Y(arr[m]));
+          ctx.stroke();
+        }
+        // trough marker
+        ctx.fillStyle = r.trough < 0 ? "#f85149" : "#d6a229";
+        ctx.beginPath();
+        ctx.arc(X(r.troughM), Y(r.trough), 3.5, 0, 7);
+        ctx.fill();
+        // register tooltip data for this chart
+        chartTips.cashChart = {
+          n,
+          getY: (m) => Y(arr[m]),
+          getTip: (m) => {
+            const v = arr[m];
+            const color = v < 0 ? "#f85149" : "#34c5d4";
+            return (
+              `<div class="tip-x">BULAN ${m} · Y${(m / 12).toFixed(1)}</div>` +
+              `<div class="tip-row"><i style="background:${color}"></i><b style="color:${color}">${rp(v)}</b><span>kas tersedia</span></div>`
+            );
+          },
+        };
+      }
+
+      function drawMembers(r) {
+        const { ctx, w, h } = setup($("#memChart"));
+        const arr = r.memArr,
+          n = r.months;
+        const mx = niceMax(Math.max(S.capacity, ...arr));
+        const X = (m) => PAD.l + (w - PAD.l - PAD.r) * (m / n);
+        const Y = (v) => PAD.t + (h - PAD.t - PAD.b) * (1 - v / mx);
+        gridY(ctx, w, h, 0, mx, (v) => intc(v));
+        xlabels(ctx, w, h, n, 12);
+        // capacity line
+        ctx.strokeStyle = "#9d83d655";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(PAD.l, Y(S.capacity));
+        ctx.lineTo(w - PAD.r, Y(S.capacity));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#9d83d6";
+        ctx.font = "10px ui-monospace,monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("capacity", PAD.l + 4, Y(S.capacity) - 2);
+        // members area + line
+        ctx.beginPath();
+        ctx.moveTo(X(0), Y(0));
+        for (let m = 0; m <= n; m++) ctx.lineTo(X(m), Y(arr[m]));
+        ctx.lineTo(X(n), Y(0));
+        ctx.closePath();
+        ctx.fillStyle = "#34c5d418";
+        ctx.fill();
+        ctx.strokeStyle = "#34c5d4";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let m = 0; m <= n; m++)
+          m ? ctx.lineTo(X(m), Y(arr[m])) : ctx.moveTo(X(m), Y(arr[m]));
+        ctx.stroke();
+        // register tooltip data
+        chartTips.memChart = {
+          n,
+          getY: (m) => Y(arr[m]),
+          getTip: (m) => {
+            const v = arr[m];
+            const pctCap = ((v / S.capacity) * 100).toFixed(0);
+            return (
+              `<div class="tip-x">BULAN ${m} · Y${(m / 12).toFixed(1)}</div>` +
+              `<div class="tip-row"><i style="background:#34c5d4"></i><b>${intc(v)}</b><span>anggota</span></div>` +
+              `<div class="tip-row"><i style="background:#9d83d6"></i><span>${pctCap}% dari kapasitas ${intc(S.capacity)}</span></div>`
+            );
+          },
+        };
+      }
+
+      function drawBars(r) {
+        const { ctx, w, h } = setup($("#barChart"));
+        const yrs = 10,
+          sum = (a, y) => {
+            let t = 0;
+            for (let m = (y - 1) * 12 + 1; m <= y * 12; m++) t += a[m] || 0;
+            return t;
+          };
+        const rev = [],
+          cost = [];
+        for (let y = 1; y <= yrs; y++) {
+          rev.push(sum(r.revArr, y));
+          cost.push(sum(r.costArr, y));
+        }
+        const mx = niceMax(Math.max(...rev, ...cost, 1));
+        const plotW = w - PAD.l - PAD.r,
+          slot = plotW / yrs,
+          bw = slot * 0.32;
+        const Y = (v) => PAD.t + (h - PAD.t - PAD.b) * (1 - v / mx);
+        gridY(ctx, w, h, 0, mx, rp);
+        ctx.font = "10px ui-monospace,monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = "#5a6878";
+        for (let y = 1; y <= yrs; y++) {
+          const cx = PAD.l + slot * (y - 0.5);
+          ctx.fillStyle = "#1b6873cc";
+          ctx.fillRect(
+            cx - bw - 1,
+            Y(rev[y - 1]),
+            bw,
+            h - PAD.b - Y(rev[y - 1]),
+          );
+          ctx.fillStyle = "#34c5d4";
+          ctx.fillRect(cx - bw - 1, Y(rev[y - 1]), bw, 2);
+          ctx.fillStyle = "#3a4452";
+          ctx.fillRect(cx + 1, Y(cost[y - 1]), bw, h - PAD.b - Y(cost[y - 1]));
+          ctx.fillStyle = "#5a6878";
+          ctx.fillText("Y" + y, cx, h - PAD.b + 6);
+        }
+        // tooltip registration — different model: bar chart hovers by year, not month.
+        // We expose n = months, but getTip maps m → year and returns combined rev+cost.
+        chartTips.barChart = {
+          n: 120, // months, so the attachTip math still works
+          getY: (m) => {
+            const y = Math.max(1, Math.min(10, Math.ceil(m / 12) || 1));
+            return Y(Math.max(rev[y - 1], cost[y - 1])); // anchor at the taller bar
+          },
+          getTip: (m) => {
+            const y = Math.max(1, Math.min(10, Math.ceil(m / 12) || 1));
+            const profit = rev[y - 1] - cost[y - 1];
+            const pCol = profit >= 0 ? "#3fb950" : "#f85149";
+            return (
+              `<div class="tip-x">TAHUN ${y}</div>` +
+              `<div class="tip-row"><i style="background:#34c5d4"></i><b>${rp(rev[y - 1])}</b><span>pendapatan</span></div>` +
+              `<div class="tip-row"><i style="background:#3a4452"></i><b>${rp(cost[y - 1])}</b><span>biaya</span></div>` +
+              `<div class="tip-row"><i style="background:${pCol}"></i><b style="color:${pCol}">${rp(profit)}</b><span>laba kotor</span></div>`
+            );
+          },
+        };
+      }
+
+      /* ---------- build rail ---------- */
+      function buildRail() {
+        const rail = $("#rail");
+        rail.innerHTML = "";
+        GROUPS.forEach((g, gi) => {
+          const div = document.createElement("div");
+          div.className = "grp";
+          div.innerHTML = `<h2>${g.title}<span class="derived" data-derived="${gi}"></span></h2>`;
+          g.ctrls.forEach((c) => {
+            const id = "c_" + c.k;
+            const row = document.createElement("div");
+            row.className = "ctl";
+            row.innerHTML = `
         <div class="top">
-          <label for="${id}">${c.l}${c.hint?`<span class="hint">${c.hint}</span>`:""}</label>
+          <label for="${id}">${c.l}${c.hint ? `<span class="hint">${c.hint}</span>` : ""}</label>
           <input class="val" id="${id}_v" inputmode="decimal" />
         </div>
         <input type="range" id="${id}" min="${c.min}" max="${c.max}" step="${c.step}" />`;
-      div.appendChild(row);
-      const slider=row.querySelector("#"+id), box=row.querySelector("#"+id+"_v");
-      const refresh=()=>{slider.value=S[c.k];box.value=fmt(S[c.k],c.fmt);};
-      slider.addEventListener("input",()=>{S[c.k]=parseFloat(slider.value);box.value=fmt(S[c.k],c.fmt);run();});
-      box.addEventListener("change",()=>{
-        let raw=box.value.replace(/[^0-9.\-]/g,"");let num=parseFloat(raw);
-        if(!isNaN(num)){
-          if(c.fmt==="rp"&&/jt/i.test(box.value))num*=1e6;
-          if(c.fmt==="rp"&&/bn|b\b/i.test(box.value))num*=1e9;
-          if(c.fmt==="rp"&&/k\b/i.test(box.value))num*=1e3;
-          S[c.k]=Math.min(c.max,Math.max(c.min,num));
+            div.appendChild(row);
+            const slider = row.querySelector("#" + id),
+              box = row.querySelector("#" + id + "_v");
+            const refresh = () => {
+              slider.value = S[c.k];
+              box.value = fmt(S[c.k], c.fmt);
+            };
+            slider.addEventListener("input", () => {
+              S[c.k] = parseFloat(slider.value);
+              box.value = fmt(S[c.k], c.fmt);
+              run();
+            });
+            box.addEventListener("change", () => {
+              let raw = box.value.replace(/[^0-9.\-]/g, "");
+              let num = parseFloat(raw);
+              if (!isNaN(num)) {
+                if (c.fmt === "rp" && /jt/i.test(box.value)) num *= 1e6;
+                if (c.fmt === "rp" && /M\b|bn|b\b/.test(box.value)) num *= 1e9; // M / miliar / bn (case-sensitive M)
+                if (c.fmt === "rp" && /rb|k\b/i.test(box.value)) num *= 1e3;
+                S[c.k] = Math.min(c.max, Math.max(c.min, num));
+              }
+              refresh();
+              run();
+            });
+            c._refresh = refresh;
+          });
+          rail.appendChild(div);
+        });
+      }
+      function refreshRail() {
+        GROUPS.forEach((g, gi) => {
+          const d = document.querySelector(`[data-derived="${gi}"]`);
+          if (d && g.derived) d.textContent = g.derived();
+          g.ctrls.forEach((c) => c._refresh && c._refresh());
+        });
+      }
+
+      /* ---------- run ---------- */
+      function run() {
+        const r = simulate(S);
+        renderKpis(r);
+        renderTable(r);
+        drawCash(r);
+        drawMembers(r);
+        drawBars(r);
+        refreshRail();
+        syncHashFromState(); // mirror the live S into location.hash so URLs are always shareable
+      }
+
+      /* ---------- URL state sync (location.hash) ----------
+         Every numeric field of S round-trips through the hash. history.replaceState avoids
+         polluting browser history with every slider tick; replaceState does NOT fire
+         hashchange, so the listener below only reacts to real navigation (back/forward,
+         manual edit, pasted link). */
+      const URL_VERSION = "v1";
+
+      function serializeToHash(state) {
+        const parts = ["v=" + URL_VERSION];
+        for (const k of Object.keys(DEFAULTS)) {
+          const v = state[k];
+          if (typeof v === "number" && Number.isFinite(v)) {
+            parts.push(k + "=" + v);
+          }
         }
-        refresh();run();
+        return parts.join("&");
+      }
+
+      function parseHash(hash) {
+        if (!hash) return null;
+        const trimmed = String(hash).replace(/^#/, "");
+        if (!trimmed) return null;
+        let params;
+        try {
+          params = new URLSearchParams(trimmed);
+        } catch {
+          return null;
+        }
+        const out = {};
+        for (const k of Object.keys(DEFAULTS)) {
+          if (params.has(k)) {
+            const num = Number(params.get(k));
+            if (Number.isFinite(num)) out[k] = num;
+          }
+        }
+        return Object.keys(out).length ? out : null;
+      }
+
+      // defensive clamp — if someone manually edits the URL or shares an older-version
+      // link, keep values within the slider bounds so the UI doesn't lie about S
+      let _ctrlBounds = null;
+      function getCtrlBounds() {
+        if (_ctrlBounds) return _ctrlBounds;
+        _ctrlBounds = {};
+        for (const g of GROUPS) {
+          for (const c of g.ctrls) {
+            _ctrlBounds[c.k] = { min: c.min, max: c.max };
+          }
+        }
+        return _ctrlBounds;
+      }
+      function clampToBounds(state) {
+        const b = getCtrlBounds();
+        const out = { ...state };
+        for (const k in out) {
+          if (b[k] && typeof out[k] === "number") {
+            out[k] = Math.min(b[k].max, Math.max(b[k].min, out[k]));
+          }
+        }
+        return out;
+      }
+
+      let _hashWriteTimer;
+      function syncHashFromState() {
+        clearTimeout(_hashWriteTimer);
+        _hashWriteTimer = setTimeout(flushHashNow, 180);
+      }
+      function flushHashNow() {
+        clearTimeout(_hashWriteTimer);
+        const next = "#" + serializeToHash(S);
+        if (location.hash !== next) {
+          history.replaceState(
+            null,
+            "",
+            location.pathname + location.search + next,
+          );
+        }
+      }
+
+      window.addEventListener("hashchange", () => {
+        const next = parseHash(location.hash);
+        if (!next) return;
+        S = clampToBounds({ ...DEFAULTS, ...next });
+        buildRail();
+        run();
       });
-      c._refresh=refresh;
-    });
-    rail.appendChild(div);
-  });
-}
-function refreshRail(){
-  GROUPS.forEach((g,gi)=>{
-    const d=document.querySelector(`[data-derived="${gi}"]`);
-    if(d&&g.derived)d.textContent=g.derived();
-    g.ctrls.forEach(c=>c._refresh&&c._refresh());
-  });
-}
 
-/* ---------- run ---------- */
-function run(){
-  const r=simulate(S);
-  renderKpis(r);renderTable(r);
-  drawCash(r);drawMembers(r);drawBars(r);
-  refreshRail();
-}
-function applyPreset(p){S={...DEFAULTS,...PRESETS[p]};buildRail();run();}
+      /* ---------- preset application ---------- */
+      function applyPreset(p) {
+        S = { ...DEFAULTS, ...PRESETS[p] };
+        buildRail();
+        run();
+      }
+      document
+        .querySelectorAll(".preset[data-preset]")
+        .forEach((b) =>
+          b.addEventListener("click", () => applyPreset(b.dataset.preset)),
+        );
 
-document.querySelectorAll(".preset").forEach(b=>
-  b.addEventListener("click",()=>applyPreset(b.dataset.preset)));
-let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(run,120);});
+      /* ---------- share-link button ---------- */
+      function flashShared() {
+        const btn = $("#sharePreset"),
+          label = btn.querySelector(".share-label");
+        if (!label) return;
+        btn.classList.add("saved"); // reuse the green confirmation style
+        label.textContent = "Tersalin ✓";
+        clearTimeout(flashShared._t);
+        flashShared._t = setTimeout(() => {
+          btn.classList.remove("saved");
+          label.textContent = "Salin tautan";
+        }, 1300);
+      }
+      async function copyShareLink() {
+        flushHashNow(); // make sure URL reflects the latest S before reading it
+        const url = location.href;
+        // 1) modern async clipboard (requires https:// or localhost)
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(url);
+            return true;
+          } catch {
+            /* fall through */
+          }
+        }
+        // 2) legacy execCommand — works on file:// and older browsers
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = url;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          if (ok) return true;
+        } catch {
+          /* fall through */
+        }
+        // 3) last resort — let the user copy manually
+        window.prompt("Salin tautan ini:", url);
+        return true;
+      }
+      $("#sharePreset").addEventListener("click", async () => {
+        if (await copyShareLink()) flashShared();
+      });
 
-buildRail();run();
-</script>
-</body>
+      let rt;
+      window.addEventListener("resize", () => {
+        clearTimeout(rt);
+        rt = setTimeout(run, 120);
+      });
+
+      /* ---------- boot ----------
+         URL hash takes precedence over DEFAULTS. A shared link is the only persistence
+         mechanism now — open the page fresh and you get DEFAULTS; paste a friend's URL
+         and you get their exact scenario. */
+      {
+        const _hashState = parseHash(location.hash);
+        if (_hashState) S = clampToBounds({ ...DEFAULTS, ..._hashState });
+      }
+      buildRail();
+      run();
+      // attach hover/touch tooltips after first run so chartTips state is populated
+      attachTip("cashChart", "cashTip");
+      attachTip("memChart", "memTip");
+      attachTip("barChart", "barTip");
+    </script>
+  </body>
 </html>
