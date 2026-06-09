@@ -252,27 +252,7 @@
           grid-template-columns: 1fr;
           gap: 14px;
         }
-        /* mobile reading order: verdict + results FIRST, settings SECOND.
-           On desktop, the rail is a side-by-side panel so it reads as "controls".
-           On mobile that ordering becomes "scroll past 600px of sliders before seeing
-           the verdict" — exactly wrong. Swap order so results lead. */
-        .main {
-          order: 1;
-        }
-        .rail {
-          order: 2;
-        }
-        /* light label so the rail still reads as "settings" when it appears below */
-        .rail::before {
-          content: "Pengaturan skenario";
-          display: block;
-          font-family: var(--mono);
-          font-size: var(--text-xs);
-          letter-spacing: 0.18em;
-          text-transform: uppercase;
-          color: var(--dim);
-          padding: 14px 16px 0;
-        }
+        /* mobile reading order follows DOM order: rail (settings) on top, main (output) below */
       }
 
       /* control rail */
@@ -522,6 +502,10 @@
         border: 1px solid var(--line);
         border-radius: var(--radius-lg);
         padding: 16px;
+        /* contain horizontal overflow from chart tooltips, canvases, or wide table wrappers.
+           overflow-x:clip (not hidden) avoids creating a scroll context that would interfere
+           with the inner .table-scroll wrapper. */
+        overflow-x: clip;
       }
       .card h3 {
         font-family: var(--display);
@@ -548,6 +532,9 @@
       canvas {
         width: 100%;
         display: block;
+        /* max-width safety net: if setup() pins a fixed cv.style.width before the layout
+           settles, this still keeps the canvas within its container on mobile */
+        max-width: 100%;
       }
       /* chart hover tooltip — absolutely positioned over the canvas */
       .chart-wrap {
@@ -572,6 +559,8 @@
           opacity 120ms var(--ease-out),
           transform 120ms var(--ease-out);
         z-index: 3;
+        /* belt-and-suspenders against horizontal overflow on narrow screens */
+        max-width: calc(100% - 8px);
       }
       .chart-tip.on {
         opacity: 1;
@@ -646,6 +635,21 @@
         padding-left: 24px;
         color: var(--dimmer);
         font-weight: 400;
+      }
+      /* sub-row label: long form on desktop, short form on mobile (saves first-col width) */
+      .lbl-m {
+        display: none;
+      }
+      @media (max-width: 640px) {
+        .lbl-d {
+          display: none;
+        }
+        .lbl-m {
+          display: inline;
+        }
+        tr.sub td:first-child {
+          padding-left: 12px;
+        }
       }
       /* projection table runs Y1..Y10 — min-width forces horizontal scroll inside its
      overflow-x wrapper, regardless of viewport. The card never tries to fit the table. */
@@ -1491,8 +1495,11 @@
             cls: (y) => "warn",
           },
           // --- detail breakdown: always Badan 11%, plus PBJT only if rate > 0 ---
+          // Two spans let CSS swap to a shorter label on mobile without re-rendering.
           {
-            l: "↳ PPh Badan 11% × PKP (Pasal 31E)",
+            l:
+              `<span class="lbl-d">↳ PPh Badan 11% × PKP (Pasal 31E)</span>` +
+              `<span class="lbl-m">PPh Badan 11%</span>`,
             f: (y) => fmtSub(sum(r.pphArr, y)),
             cls: (y) => "sub",
             sub: true,
