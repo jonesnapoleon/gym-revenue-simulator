@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <style>
@@ -43,10 +43,10 @@
         --red-ink: var(--red);
         --amber-ink: var(--amber);
 
-        /* === fonts: Archivo (variable width) for display + numerals, Inter for text === */
+        /* === fonts: Barlow Condensed for the poster type (headline, answers, labels, buttons), Inter for text === */
         --display:
-          "Archivo", "Arial Narrow", -apple-system, BlinkMacSystemFont,
-          "Segoe UI", system-ui, sans-serif;
+          "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial,
+          sans-serif;
         --sans:
           "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
           Helvetica, Arial, sans-serif;
@@ -67,8 +67,6 @@
         --radius-lg: 10px;
 
         /* === type scale === */
-        --text-hero: clamp(32px, 5.6vw, 60px);
-        --text-kpi: clamp(30px, 3.1vw, 42px);
         --text-title: 17px;
         --text-md: 14px;
         --text-sm: 13px;
@@ -109,89 +107,312 @@
         outline: var(--ring-width) solid var(--ring);
         outline-offset: 2px;
       }
-      .wrap {
-        max-width: 1360px;
-        margin: 0 auto;
-        padding: var(--s3) clamp(16px, 3.5vw, 32px) 80px;
+
+
+      /* ---------- poster layout: verdict block (left) + assumptions rail (right) ---------- */
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .stage {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 420px;
+        grid-template-areas:
+          "block rail"
+          "below rail";
+        grid-template-rows: auto 1fr;
+        align-items: start;
+        min-height: 100vh;
       }
 
-      /* ---------- header: title left, scenarios + share right ---------- */
-      header {
+      /* ---------- the block: full-height solid colour, the colour IS the verdict ----------
+         Tone colours and their text pairs are WCAG AA (see the contrast notes in the audit):
+         bad #f87171/#1f0505, warn #fbbf24/#1a1300, good #4ade80/#052e12, mid #e4e7e3/#111311. */
+      .block {
+        --blk-bg: #e4e7e3;
+        --blk-ink: #111311;
+        --blk-ink2: #343a35;
+        grid-area: block;
+        min-height: 100vh;
+        min-height: 100svh;
+        display: flex;
+        flex-direction: column;
+        background: var(--blk-bg);
+        color: var(--blk-ink);
+        padding: 28px clamp(24px, 3.4vw, 48px) 0;
+        transition:
+          background-color 320ms var(--ease-in-out),
+          color 320ms var(--ease-in-out);
+      }
+      .block[data-tone="bad"] {
+        --blk-bg: #f87171;
+        --blk-ink: #1f0505;
+        --blk-ink2: #3d0a0a;
+      }
+      .block[data-tone="warn"] {
+        --blk-bg: #fbbf24;
+        --blk-ink: #1a1300;
+        --blk-ink2: #3a2c00;
+      }
+      .block[data-tone="good"] {
+        --blk-bg: #4ade80;
+        --blk-ink: #052e12;
+        --blk-ink2: #0b3a1a;
+      }
+      .block[data-tone="mid"] {
+        --blk-bg: #e4e7e3;
+        --blk-ink: #111311;
+        --blk-ink2: #343a35;
+      }
+      /* on the coloured block the focus ring is the block's own ink (volt would not read on green/amber) */
+      .block :focus-visible {
+        outline-color: var(--blk-ink);
+        outline-width: 3px;
+      }
+      .b-top {
         display: flex;
         flex-wrap: wrap;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: var(--s2) var(--s4);
-        margin-bottom: var(--s3);
-        padding-bottom: var(--s3);
-        border-bottom: 1px solid var(--line);
-      }
-      .brand {
-        flex: 1 1 420px;
-        min-width: 0;
-      }
-      .brand h1 {
-        font-family: var(--display);
-        font-stretch: 112%;
-        font-size: clamp(20px, 2.4vw, 28px);
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: -0.01em;
-        line-height: 1.1;
-      }
-      .brand h1::before {
-        content: "";
-        display: block;
-        width: 40px;
-        height: 4px;
-        background: var(--accent);
-        margin-bottom: var(--s2);
-      }
-      .brand .sub {
-        color: var(--dim);
-        font-size: var(--text-sm);
-        margin-top: var(--s1);
-        max-width: 66ch;
-      }
-      .actions {
-        display: flex;
         align-items: center;
-        gap: var(--s1);
+        justify-content: space-between;
+        gap: var(--s1) var(--s2);
       }
-      .presets {
+      .b-label {
+        flex: 1 1 200px;
+        min-width: 0;
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 15px;
+        line-height: 1.2;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--blk-ink2);
+      }
+      /* share: outlined in the block's ink, fills on hover */
+      .share {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
+        gap: var(--s1);
+        min-height: 44px;
+        padding: 0 18px;
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 17px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        color: var(--blk-ink);
+        background: transparent;
+        border: 2px solid var(--blk-ink);
+        border-radius: 0;
+        cursor: pointer;
+        transition:
+          background-color 160ms var(--ease-out),
+          color 160ms var(--ease-out),
+          transform 120ms var(--ease-out);
+      }
+      .share svg {
+        width: 18px;
+        height: 18px;
+        flex: none;
+      }
+      .share:active {
+        transform: scale(0.97);
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .share:hover {
+          background: var(--blk-ink);
+          color: var(--blk-bg);
+        }
+      }
+      .share.saved {
+        background: var(--blk-ink);
+        color: var(--blk-bg);
+      }
+      .b-mid {
+        margin: clamp(20px, 5vh, 56px) 0 clamp(20px, 4vh, 40px);
+        min-width: 0;
+      }
+      .block .tag {
+        font-family: var(--display);
+        font-weight: 900;
+        font-size: clamp(56px, calc((100vw - 420px) * 0.15), 168px);
+        line-height: 0.86;
+        letter-spacing: -0.005em;
+        text-transform: uppercase;
+        color: var(--blk-ink);
+        overflow-wrap: break-word;
+        text-wrap: balance;
+      }
+      .block .tag::after {
+        content: ".";
+      }
+      .block .msg {
+        margin-top: clamp(16px, 3vh, 28px);
+        font-size: 18px;
+        line-height: 1.55;
+        max-width: 60ch;
+        color: var(--blk-ink);
+      }
+      .block .msg b {
+        font-weight: 800;
+      }
+
+      /* the three answers: a strip under a 3px rule, columns split by 3px rules */
+      .answers {
+        margin-top: auto;
+        padding-bottom: clamp(20px, 4vh, 36px);
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border-top: 3px solid var(--blk-ink);
+      }
+      .ans {
+        padding: 18px clamp(14px, 1.6vw, 24px) 0;
+        min-width: 0;
+        border-left: 3px solid var(--blk-ink);
+      }
+      .ans:first-child {
+        border-left: 0;
+        padding-left: 0;
+      }
+      .ans .q {
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 15px;
+        line-height: 1.2;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--blk-ink2);
+      }
+      .ans .a {
+        margin-top: 6px;
+        font-family: var(--display);
+        font-weight: 900;
+        font-size: clamp(36px, calc((100vw - 420px) * 0.0705), 72px);
+        line-height: 0.95;
+        text-transform: uppercase;
+        font-variant-numeric: lining-nums;
+        overflow-wrap: anywhere;
+        color: var(--blk-ink);
+      }
+      .ans .a .ic {
+        font-family: var(--sans);
+        font-weight: 700;
+        font-size: 0.78em;
+        vertical-align: 0.04em;
+      }
+      .ans .d {
+        margin-top: 10px;
+        font-size: 15px;
+        line-height: 1.45;
+        color: var(--blk-ink2);
+      }
+
+      /* ---------- below the block: extra numbers, charts, table ---------- */
+      .below {
+        grid-area: below;
+        display: flex;
+        flex-direction: column;
+        gap: var(--s3);
+        min-width: 0;
+        padding: var(--s3) clamp(24px, 3.4vw, 48px) 80px;
+      }
+      .extras {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+      }
+      .xtra {
+        padding: 14px var(--s2);
+        min-width: 0;
+        border-left: 1px solid var(--line);
+      }
+      .xtra:first-child {
+        border-left: 0;
+      }
+      .xtra .k {
+        font-family: var(--display);
+        font-weight: 600;
+        font-size: 14px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--dim);
+        line-height: 1.3;
+      }
+      .xtra .v {
+        margin-top: 2px;
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 30px;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums lining-nums;
+        overflow-wrap: anywhere;
+      }
+      .xtra .vs {
+        margin-top: 2px;
+        font-size: var(--text-sm);
+        color: var(--dim);
+        line-height: 1.35;
+      }
+
+      /* ---------- assumptions rail ---------- */
+      .rail {
+        grid-area: rail;
+        align-self: start;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100svh;
+        overflow-y: auto;
+        background: var(--bg);
+        border-left: 1px solid var(--line);
+        padding: 0 var(--s3) var(--s4);
+        scrollbar-width: thin;
+        scrollbar-color: var(--line2) transparent;
+      }
+      .rail-head {
+        position: sticky;
+        top: 0;
+        z-index: 4;
+        background: var(--bg);
+        padding: var(--s3) 0 var(--s2);
+      }
+      /* segmented control: the active scenario is the volt block */
+      .presets {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--s0);
         padding: var(--s0);
         background: var(--panel);
         border: 1px solid var(--line);
         border-radius: var(--radius-md);
       }
-      .presets .lbl {
-        font-size: var(--text-xs);
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: var(--label-track);
-        color: var(--dim);
-        padding: 0 var(--s1) 0 var(--s2);
-      }
       .preset {
-        font-family: var(--sans);
-        font-size: var(--text-sm);
-        font-weight: 700;
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 19px;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
-        letter-spacing: 0.06em;
         background: transparent;
         color: var(--dim);
         border: 0;
-        min-height: 44px;
-        padding: 0 var(--s2);
+        min-height: 48px;
+        padding: 0 var(--s1);
         border-radius: var(--radius-sm);
         cursor: pointer;
         transition:
           color 160ms var(--ease-out),
           background-color 200ms var(--ease-out),
-          border-color 160ms var(--ease-out),
           transform 120ms var(--ease-out);
       }
       .preset:active {
@@ -201,189 +422,42 @@
         background: var(--accent);
         color: var(--accent-ink);
       }
-      .preset:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-      }
       @media (hover: hover) and (pointer: fine) {
-        .preset:not(:disabled):not(.on):hover {
+        .preset:not(.on):hover {
           color: var(--ink);
           background: var(--panel2);
         }
       }
-      /* share: outlined action in the accent */
-      .preset.save {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--s1);
-        background: transparent;
-        color: var(--accent);
-        border: 1px solid var(--accent);
-        min-height: 52px;
-        padding: 0 var(--s2);
-        white-space: nowrap;
-        border-radius: var(--radius-md);
-      }
-      .preset.save svg {
-        width: 16px;
-        height: 16px;
-        flex: none;
-      }
-      @media (hover: hover) and (pointer: fine) {
-        .preset.save:hover {
-          background: var(--accent);
-          color: var(--accent-ink);
-        }
-      }
-      /* confirmation morph: green for ~1.3s after copy */
-      .preset.save.saved {
-        color: var(--green-ink);
-        border-color: var(--green);
-        background: var(--green-bg);
-      }
-
-      /* ---------- layout: results first, assumptions rail on the right ---------- */
-      .grid {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 340px;
-        gap: var(--s3);
-        align-items: start;
-      }
-      .main {
-        grid-column: 1;
-        grid-row: 1;
-        display: flex;
-        flex-direction: column;
-        gap: var(--s3);
-        min-width: 0;
-      }
-      .hero {
-        display: flex;
-        flex-direction: column;
-        gap: var(--s2);
-        min-width: 0;
-      }
-
-      /* ---------- verdict: full-width solid block, thick bar in the state colour ---------- */
-      .verdict {
-        --tone: var(--dim);
-        --tone-ink: var(--ink);
-        --tone-bg: var(--neutral-bg);
-        --tone-icon: "≈";
-        background: var(--tone-bg);
-        border-top: 8px solid var(--tone);
-        border-radius: 0 0 var(--radius-md) var(--radius-md);
-        padding: var(--s4) var(--s4) var(--s4);
-        display: flex;
-        flex-direction: column;
-        gap: var(--s2);
-        transition: background-color 320ms var(--ease-in-out);
-      }
-      .verdict[data-tone="bad"] {
-        --tone: var(--red);
-        --tone-ink: var(--red-ink);
-        --tone-bg: var(--red-bg);
-        --tone-icon: "✕";
-      }
-      .verdict[data-tone="warn"] {
-        --tone: var(--amber);
-        --tone-ink: var(--amber-ink);
-        --tone-bg: var(--amber-bg);
-        --tone-icon: "!";
-      }
-      .verdict[data-tone="mid"] {
-        --tone: var(--dim);
-        --tone-ink: var(--ink);
-        --tone-bg: var(--neutral-bg);
-        --tone-icon: "≈";
-      }
-      .verdict[data-tone="good"] {
-        --tone: var(--green);
-        --tone-ink: var(--green-ink);
-        --tone-bg: var(--green-bg);
-        --tone-icon: "✓";
-      }
-      .verdict .tag {
-        display: flex;
-        align-items: center;
-        gap: var(--s3);
+      .rail-title {
         font-family: var(--display);
-        font-stretch: 112%;
-        font-size: var(--text-hero);
         font-weight: 900;
-        text-transform: uppercase;
-        line-height: 0.98;
-        letter-spacing: -0.035em;
-        color: var(--tone-ink);
-        overflow-wrap: anywhere;
-      }
-      .verdict .tag::before {
-        content: var(--tone-icon);
-        flex: none;
-        display: inline-grid;
-        place-items: center;
-        width: 56px;
-        height: 56px;
-        border-radius: var(--radius-sm);
-        background: var(--tone);
-        color: #0c0e0d;
-        font-family: var(--sans);
-        font-size: 28px;
-        font-weight: 800;
-        letter-spacing: 0;
+        font-size: 34px;
         line-height: 1;
+        letter-spacing: 0.01em;
+        text-transform: uppercase;
+        margin-top: var(--s2);
+        padding-bottom: var(--s2);
+        border-bottom: 3px solid var(--accent);
       }
-      .verdict .msg {
-        font-size: var(--text-title);
-        line-height: 1.6;
-        max-width: 68ch;
-        color: var(--ink);
+      .rail-sub {
+        font-size: var(--text-sm);
+        color: var(--dim);
+        margin: var(--s2) 0 var(--s3);
+        line-height: 1.55;
       }
-      .verdict .msg b {
-        font-weight: 800;
-      }
-
-      /* ---------- control rail ---------- */
-      .rail {
-        grid-column: 2;
-        grid-row: 1;
+      .grp {
         background: var(--panel);
         border: 1px solid var(--line);
         border-radius: var(--radius-lg);
-        padding: var(--s3);
-        position: sticky;
-        top: var(--s2);
-        max-height: calc(100vh - var(--s4));
-        overflow-y: auto;
-        scrollbar-width: thin;
-        scrollbar-color: var(--line2) transparent;
-      }
-      .rail-title {
-        font-family: var(--display);
-        font-stretch: 112%;
-        font-size: var(--text-title);
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.02em;
-        padding-bottom: var(--s2);
-        border-bottom: 3px solid var(--accent);
-        margin-bottom: var(--s3);
-      }
-      .grp {
-        margin-bottom: var(--s4);
-        padding-bottom: var(--s4);
-        border-bottom: 1px solid var(--line);
-      }
-      .grp:last-child {
-        margin-bottom: 0;
-        padding-bottom: 0;
-        border-bottom: 0;
+        padding: var(--s2);
+        margin-bottom: 12px;
       }
       .grp h2 {
-        font-size: var(--text-xs);
-        font-weight: 700;
+        font-family: var(--display);
+        font-size: 17px;
+        font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: var(--label-track);
+        letter-spacing: 0.1em;
         color: var(--ink);
         margin-bottom: var(--s2);
         display: flex;
@@ -519,90 +593,6 @@
         transform: scale(1.15);
       }
 
-      /* ---------- KPI tiles: grid, never a horizontal strip ---------- */
-      .kpis {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: var(--s2);
-        min-width: 0;
-      }
-      .kpi {
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-top: 3px solid var(--dimmer);
-        border-radius: var(--radius-md);
-        padding: var(--s2) var(--s2) var(--s2);
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: var(--s0);
-      }
-      .kpi.is-ok {
-        border-top-color: var(--green);
-      }
-      .kpi.is-warn {
-        border-top-color: var(--amber);
-      }
-      .kpi.is-bad {
-        border-top-color: var(--red);
-      }
-      .kpi .k {
-        font-size: var(--text-xs);
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: var(--label-track);
-        color: var(--dim);
-        line-height: 1.35;
-      }
-      .kpi .v {
-        font-family: var(--display);
-        font-stretch: 105%;
-        font-size: var(--text-kpi);
-        font-weight: 800;
-        font-variant-numeric: tabular-nums lining-nums;
-        letter-spacing: -0.03em;
-        line-height: 1.05;
-        overflow-wrap: anywhere;
-        margin-top: var(--s0);
-      }
-      .kpi .vs {
-        font-size: var(--text-sm);
-        color: var(--dim);
-        line-height: 1.35;
-      }
-      /* state chip: icon + word, so colour is never the only signal */
-      .kpi .st {
-        align-self: flex-start;
-        margin-top: auto;
-        padding: 2px var(--s1);
-        border-radius: var(--radius-sm);
-        font-size: var(--text-xs);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        line-height: 1.6;
-        white-space: nowrap;
-      }
-      .kpi .st-ok {
-        background: var(--green-bg);
-        color: var(--green-ink);
-        border: 1px solid var(--green);
-      }
-      .kpi .st-warn {
-        background: var(--amber-bg);
-        color: var(--amber-ink);
-        border: 1px solid var(--amber);
-      }
-      .kpi .st-bad {
-        background: var(--red-bg);
-        color: var(--red-ink);
-        border: 1px solid var(--red);
-      }
-      .kpi.is-ok .vs,
-      .kpi.is-warn .vs,
-      .kpi.is-bad .vs {
-        margin-bottom: var(--s1);
-      }
       .pos {
         color: var(--green);
       }
@@ -628,11 +618,11 @@
       }
       .card h3 {
         font-family: var(--display);
-        font-stretch: 108%;
-        font-size: 20px;
+        font-size: 26px;
         font-weight: 800;
-        letter-spacing: -0.02em;
-        line-height: 1.2;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        line-height: 1.1;
       }
       .card .cap {
         font-size: var(--text-sm);
@@ -846,34 +836,62 @@
         font-weight: 800;
       }
 
-      /* ---------- tablet / mobile: header, verdict, KPIs, rail, charts, table ---------- */
+
+      /* ---------- tablet / mobile: one column. block, rail, extras, charts, table ---------- */
       @media (max-width: 900px) {
-        .grid {
+        .stage {
           grid-template-columns: minmax(0, 1fr);
-          gap: var(--s3);
+          grid-template-areas:
+            "block"
+            "rail"
+            "below";
+          grid-template-rows: none;
+          min-height: 0;
         }
-        /* flatten .main so the rail can slot between the KPIs and the charts */
-        .main {
-          display: contents;
+        .block {
+          min-height: 0;
+          padding: var(--s2) var(--s2) 0;
         }
-        .hero {
-          order: 1;
-          grid-column: auto;
-          grid-row: auto;
+        .b-mid {
+          margin: var(--s3) 0 var(--s3);
+        }
+        .block .tag {
+          font-size: 56px;
+        }
+        .block .msg {
+          font-size: 17px;
+        }
+        .answers {
+          grid-template-columns: minmax(0, 1fr);
+          padding-bottom: var(--s3);
+        }
+        .ans,
+        .ans:first-child {
+          border-left: 0;
+          padding: 16px 0;
+        }
+        .ans + .ans {
+          border-top: 3px solid var(--blk-ink);
+        }
+        .ans .a {
+          font-size: 56px;
         }
         .rail {
-          order: 2;
-          grid-column: auto;
-          grid-row: auto;
           position: static;
-          max-height: none;
+          height: auto;
           overflow: visible;
+          border-left: 0;
+          border-top: 1px solid var(--line);
+          padding: 0 var(--s2) var(--s3);
         }
-        .main > .card,
-        .main > .chart-row {
-          order: 3;
-          grid-column: auto;
-          grid-row: auto;
+        .rail-head {
+          position: static;
+        }
+        .rail-title {
+          font-size: 30px;
+        }
+        .below {
+          padding: var(--s3) var(--s2) 64px;
         }
         input[type="range"] {
           --thumb: 28px;
@@ -888,84 +906,24 @@
         }
       }
       @media (max-width: 640px) {
-        .wrap {
-          padding-top: var(--s2);
+        .extras {
+          grid-template-columns: minmax(0, 1fr);
         }
-        header {
-          gap: var(--s2);
-          margin-bottom: var(--s2);
-          padding-bottom: var(--s2);
+        .xtra {
+          border-left: 0;
+          border-top: 1px solid var(--line);
         }
-        .brand {
-          flex-basis: 100%;
+        .xtra:first-child {
+          border-top: 0;
         }
-        .brand h1::before {
-          margin-bottom: var(--s1);
-        }
-        .brand .sub .more {
+        .rail-sub .more {
           display: none;
         }
-        .actions {
-          width: 100%;
-        }
-        .presets {
-          flex: 1;
-          min-width: 0;
-        }
-        .presets .lbl {
-          display: none;
-        }
-        .presets .preset {
-          flex: 1;
-          padding: 0 var(--s1);
-          min-width: 0;
-          letter-spacing: 0.04em;
-        }
-        /* share becomes an icon button; the label comes back for the "copied" flash */
-        .preset.save {
-          min-height: 54px;
-          min-width: 54px;
-          justify-content: center;
-          padding: 0 14px;
-        }
-        .preset.save .share-label {
-          display: none;
-        }
-        .preset.save.saved .share-label {
-          display: inline;
-        }
-        .verdict {
-          padding: var(--s3) var(--s2);
-        }
-        .verdict .tag {
-          gap: var(--s2);
-          font-stretch: 100%;
-        }
-        .verdict .tag::before {
-          width: 44px;
-          height: 44px;
-          font-size: 22px;
-        }
-        .verdict .msg {
-          font-size: 16px;
-        }
-        .kpis {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: var(--s1);
-        }
-        .kpi {
-          padding: 12px;
-        }
-        .kpi .v {
-          font-size: 24px;
-          font-stretch: 100%;
-        }
-        .rail,
         .card {
           padding: var(--s2);
         }
         .card h3 {
-          font-size: 18px;
+          font-size: 24px;
         }
         .table-wrap {
           margin: 0 calc(var(--s2) * -1);
@@ -1015,28 +973,13 @@
     </style>
   </head>
   <body>
-    <div class="wrap">
-      <header>
-        <div class="brand">
-          <h1>Simulator Bisnis Gym · IDR</h1>
-          <div class="sub">
-            Setiap angka di bawah adalah asumsi, bukan fakta. Geser variabelnya.
-            <span class="more"
-              >Model berjalan bulan demi bulan selama 10 tahun dan menunjukkan
-              apakah modal Anda bertahan, kapan balik modal, dan apakah lebih
-              baik daripada sekadar beli obligasi.</span
-            >
-          </div>
-        </div>
-        <div class="actions">
-          <div class="presets" role="group" aria-label="Skenario">
-            <span class="lbl">Skenario</span>
-            <button class="preset p-pess" data-preset="pess">Pesimis</button>
-            <button class="preset" data-preset="real">Realistis</button>
-            <button class="preset p-opt" data-preset="opt">Optimis</button>
-          </div>
+    <h1 class="sr-only">Simulator Bisnis Gym · IDR</h1>
+    <div class="stage">
+      <section class="block" id="verdict" data-tone="mid" aria-label="Hasil simulasi">
+        <div class="b-top">
+          <span class="b-label" id="vlabel">Simulator gym · Medan</span>
           <button
-            class="preset save"
+            class="share"
             id="sharePreset"
             title="Salin tautan dengan setelan saat ini — teman Anda melihat skenario yang sama persis"
             aria-label="Salin tautan"
@@ -1056,22 +999,35 @@
             <span class="share-label">Salin tautan</span>
           </button>
         </div>
-      </header>
+        <div class="b-mid" role="status" aria-live="polite">
+          <h2 class="tag" id="vtag"></h2>
+          <p class="msg" id="vmsg"></p>
+        </div>
+        <div class="answers" id="answers"></div>
+      </section>
 
-      <div class="grid">
-        <aside class="rail">
-          <h2 class="rail-title">Asumsi Anda</h2>
-          <div class="rail-body" id="rail"></div>
-        </aside>
+      <aside class="rail" aria-label="Asumsi">
+        <div class="rail-head">
+          <div class="presets" role="group" aria-label="Skenario">
+            <button class="preset" data-preset="pess">Pesimis</button>
+            <button class="preset" data-preset="real">Realistis</button>
+            <button class="preset" data-preset="opt">Optimis</button>
+          </div>
+        </div>
+        <h2 class="rail-title">Ubah asumsi, jawabannya ikut</h2>
+        <p class="rail-sub">
+          Setiap angka di sini adalah asumsi, bukan fakta. Geser variabelnya.
+          <span class="more"
+            >Model berjalan bulan demi bulan selama 10 tahun dan menunjukkan
+            apakah modal Anda bertahan, kapan balik modal, dan apakah lebih
+            baik daripada sekadar beli obligasi.</span
+          >
+        </p>
+        <div class="rail-body" id="rail"></div>
+      </aside>
 
-        <div class="main">
-          <section class="hero" aria-label="Hasil simulasi">
-            <div class="verdict" id="verdict" role="status" aria-live="polite">
-              <span class="tag" id="vtag"></span>
-              <span class="msg" id="vmsg"></span>
-            </div>
-            <div class="kpis" id="kpis"></div>
-          </section>
+      <div class="below">
+        <div class="extras" id="extras" role="group" aria-label="Angka lain"></div>
 
           <div class="card">
             <h3>Kas tersedia: runway</h3>
@@ -1140,7 +1096,6 @@
             <div class="scroll-hint"><span aria-hidden="true">←→</span> Geser tabel ke samping untuk melihat Y1–Y10</div>
             <div class="foot" id="benchFoot"></div>
           </div>
-        </div>
       </div>
     </div>
 
@@ -1644,19 +1599,6 @@
                   : "neg",
           },
         ];
-        // state chip = icon + word (colour is never the only signal)
-        const ST = {
-          pos: ["ok", "✓", "Baik"],
-          warn: ["warn", "!", "Waspada"],
-          neg: ["bad", "✕", "Buruk"],
-        };
-        $("#kpis").innerHTML = cards
-          .map((c) => {
-            const st = ST[c.cls];
-            return `<div class="kpi${st ? " is-" + st[0] : ""}"><div class="k">${c.k}</div><div class="v ${c.cls}">${c.v}</div><div class="vs">${c.vs}</div>${st ? `<div class="st st-${st[0]}"><span aria-hidden="true">${st[1]}</span> ${st[2]}</div>` : ""}</div>`;
-          })
-          .join("");
-
         // verdict
         const bond = S.bondPct / 100,
           V = $("#verdict"),
@@ -1683,6 +1625,61 @@
         V.dataset.tone = tone;
         T.textContent = tag;
         M.innerHTML = msg;
+
+        // the poster's answers + the numbers that are not part of them (display only)
+        renderAnswers(r, cards);
+        renderExtras(cards);
+      }
+
+      /* ---------- render the three answers + the extra-numbers strip ----------
+         Display only: every value is read from the results and KPI strings that
+         renderKpis already computed above. No new financial maths lives here. */
+      function renderAnswers(r, cards) {
+        const be = cards[1], // Break-even (P&L bulanan)
+          low = cards[2], // Kas terendah
+          pay = cards[3], // Balik modal Anda
+          mult = cards[4], // Kelipatan 10-thn Anda
+          ret = cards[5]; // Imbal hasil tahunan
+        const survives = r.insolvM === null; // runway never breaks
+        const beats = !(r.ann10 < S.bondPct / 100); // not "Buruk": same test as the KPI / verdict
+        const yn = (ok) =>
+          ok
+            ? `YA <span class="ic" aria-hidden="true">✓</span>`
+            : `TIDAK <span class="ic" aria-hidden="true">✕</span>`;
+        const items = [
+          {
+            q: "Modalnya bertahan?",
+            a: yn(survives),
+            d: survives
+              ? `Kas terendah ${low.v}, di bulan ${r.troughM}.`
+              : `Kas terendah ${low.v}, bangkrut di bulan ${r.insolvM}.`,
+          },
+          {
+            q: "Kapan balik modal?",
+            a: pay.v,
+            d: `${r.payback ? `Bulan ke-${r.payback}.` : "Modal tidak kembali."} Break-even P&L ${r.beMonth ? `bulan ${r.beMonth}` : "tidak pernah"}.`,
+          },
+          {
+            q: "Lebih baik dari obligasi?",
+            a: yn(beats),
+            d: `${ret.v}/thn vs ${pct(S.bondPct)}. Kelipatan 10 thn ${mult.v}.`,
+          },
+        ];
+        $("#answers").innerHTML = items
+          .map(
+            (it) =>
+              `<div class="ans"><div class="q">${it.q}</div><div class="a">${it.a}</div><div class="d">${it.d}</div></div>`,
+          )
+          .join("");
+      }
+      function renderExtras(cards) {
+        // steady-state members, break-even P&L (with its year), 10-year multiple with the equity value
+        $("#extras").innerHTML = [cards[0], cards[1], cards[4]]
+          .map(
+            (c) =>
+              `<div class="xtra"><div class="k">${c.k}</div><div class="v ${c.cls}">${c.v}</div><div class="vs">${c.vs}</div></div>`,
+          )
+          .join("");
       }
 
       /* ---------- projection table ---------- */
@@ -2147,6 +2144,10 @@
           b.classList.toggle("on", on);
           b.setAttribute("aria-pressed", on ? "true" : "false");
         });
+        // block's top label names the matching scenario, or "Kustom" once any slider moved
+        const onBtn = document.querySelector(".preset[data-preset].on");
+        $("#vlabel").textContent =
+          "Simulator gym · Medan · " + (onBtn ? onBtn.textContent.trim() : "Kustom");
       }
 
       /* ---------- run ---------- */
